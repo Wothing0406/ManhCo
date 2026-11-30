@@ -4,6 +4,25 @@ import { ok, fail } from "@/server/lib/api-response";
 import { ModerationService } from "@/server/services/moderation.service";
 
 const refineSchema = z.object({
+  widthCm: z.number().min(20).max(250).optional().default(40),
+  heightCm: z.number().min(20).max(300).optional().default(60),
+  scenicArtworkCode: z.string().optional().default("NONE"),
+  motifs: z
+    .array(
+      z.object({
+        id: z.string(),
+        code: z.string(),
+        svgUrl: z.string(),
+        name: z.string(),
+        color: z.string(),
+        scalePct: z.number(),
+        rotationDeg: z.number().optional(),
+        xPct: z.number(),
+        yPct: z.number(),
+      })
+    )
+    .optional()
+    .default([]),
   strokes: z
     .array(
       z.object({
@@ -18,6 +37,7 @@ const refineSchema = z.object({
     fontId: z.string(),
     color: z.string(),
     fontSize: z.number(),
+    rotationDeg: z.number().optional(),
     orientation: z.enum(["horizontal", "vertical"]),
     outline: z.boolean(),
     hasSealStamp: z.boolean(),
@@ -70,19 +90,75 @@ export async function POST(req: NextRequest) {
   if (!mod.ok) {
     return fail("MODERATION_BLOCKED", mod.reason, 400);
   }
-  const refinedStrokes = d.strokes.map((st) => ({
+
+  // Smooth freehand strokes and gently recenter if drawn near edge
+  const smoothed = d.strokes.map((st) => ({
     ...st,
     points: smoothChaikinPoints(st.points, 2),
     size: Math.max(3, Math.min(8, Math.round(st.size * 1.15))),
   }));
+  const allPts = smoothed.flatMap((s) => s.points);
+  let refinedStrokes = smoothed;
+  if (allPts.length > 0) {
+    const minX = Math.min(...allPts.map((p) => p.x));
+    const maxX = Math.max(...allPts.map((p) => p.x));
+    const minY = Math.min(...allPts.map((p) => p.y));
+    const maxY = Math.max(...allPts.map((p) => p.y));
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const shiftX = Math.abs(cx - 0.5) > 0.18 ? (0.5 - cx) * 0.7 : 0;
+    const shiftY = Math.abs(cy - 0.48) > 0.22 ? (0.48 - cy) * 0.7 : 0;
+    if (shiftX !== 0 || shiftY !== 0) {
+      refinedStrokes = smoothed.map((st) => ({
+        ...st,
+        points: st.points.map((p) => ({
+          x: Math.max(0.06, Math.min(0.94, p.x + shiftX)),
+          y: Math.max(0.06, Math.min(0.94, p.y + shiftY)),
+        })),
+      }));
+    }
+  }
 
-  // Ensure crisp readability contrast against selected herbal slat dye
+  // Balance SVG motifs cleanly so they never overlap calligraphy text
+  const hasScenic = d.scenicArtworkCode && d.scenicArtworkCode !== "NONE";
+  const hasText = d.textLayer.text.trim().length > 0;
+  const refinedMotifs = d.motifs.map((m, idx) => {
+    if (d.motifs.length === 1) {
+      return {
+        ...m,
+        xPct: hasScenic ? 20 : 50,
+        yPct: hasScenic ? 80 : hasText ? 38 : 48,
+        scalePct: hasScenic ? 32 : 46,
+        rotationDeg: 0,
+      };
+    }
+    const cols = Math.min(3, d.motifs.length);
+    const col = idx % cols;
+    const xPct = cols === 2 ? (col === 0 ? 28 : 72) : col === 0 ? 24 : col === 1 ? 50 : 76;
+    const yPct = idx < cols ? (hasText ? 34 : 42) : 64;
+    return {
+      ...m,
+      xPct,
+      yPct,
+      scalePct: 34,
+      rotationDeg: 0,
+    };
+  });
+
+  // Auto-size and place calligraphy text without colliding with center artwork/motifs
   const isDarkIndigo = d.baseColor === "INDIGO_HERBAL";
   const safeInk = isDarkIndigo ? "#F4F1EA" : "#8B261D";
+  const idealFontSize = Math.max(26, Math.min(54, Math.round(d.widthCm * 0.65)));
+  const shortPhrase = d.textLayer.text.trim().length > 0 && d.textLayer.text.trim().length <= 14;
+  const useVerticalLiens = Boolean(hasScenic && shortPhrase);
+
   const refinedTextLayer = {
     ...d.textLayer,
     fontId:
       d.textLayer.fontId === "bevietnam" ? "charm" : d.textLayer.fontId,
+    fontSize: idealFontSize,
+    rotationDeg: 0,
+    orientation: useVerticalLiens ? ("vertical" as const) : ("horizontal" as const),
     color:
       isDarkIndigo &&
       (d.textLayer.color === "#2D1F16" || d.textLayer.color === "#3B4D4B")
@@ -90,22 +166,24 @@ export async function POST(req: NextRequest) {
         : d.textLayer.color || safeInk,
     outline: true,
     hasSealStamp: true,
-    xPct: 50,
-    yPct: d.hasMotif ? 76 : 50,
+    xPct: useVerticalLiens ? 82 : 50,
+    yPct: useVerticalLiens ? 26 : hasScenic ? 16 : d.motifs.length > 0 || d.hasMotif ? 78 : 50,
   };
 
   return ok({
     refinedStrokes,
+    refinedMotifs,
     refinedTextLayer,
-    recommendedBandStyle: "double",
+    recommendedBandStyle: hasScenic ? "none" : "double",
     recommendedBandColor:
       d.baseColor === "GOLD_HIGHLIGHT" ? "YOUNG_PALM" : "GOLD_HIGHLIGHT",
+    recommendedScenicOpacity: hasScenic ? 90 : undefined,
     recommendedAttachments: [
       "hemp_rope_hanger",
       "bottom_tassels",
       "wooden_qr_tag",
     ],
     summaryNote:
-      "AI Tinh Chỉnh đã làm mượt nét vẽ tay theo đường cong Chaikin, căn chữ cân đối giữa khoang chỉ dọc, bật tương phản viền sáng & ấn triện Đồng Thịnh.",
+      "AI đã tự cân lại toàn bộ bố cục: làm mượt nét vẽ, xếp họa tiết cân đối không đè chữ, đặt chữ thư pháp & ấn triện đúng tỷ lệ vàng.",
   });
 }

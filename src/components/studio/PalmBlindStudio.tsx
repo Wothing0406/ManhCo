@@ -254,36 +254,47 @@ export function PalmBlindStudio() {
     [motifs, selectedMotifId]
   );
 
+  function applyShowcasePreset(showcase: (typeof HERO_SHOWCASE_PRESETS)[number]) {
+    setSizeCode(showcase.sizeCode);
+    setWidthCm(showcase.widthCm);
+    setHeightCm(showcase.heightCm);
+    setBaseColor(showcase.baseColor);
+    setBandColor(showcase.bandColor);
+    setBandStyle(showcase.bandStyle);
+    setWoodRail(showcase.woodRailCode);
+    setSlatPrepPct(100);
+    setTilingPatternCode("NONE");
+    setScenicArtworkCode(showcase.scenicArtworkCode || "NONE");
+    setScenicOpacity(90);
+    setMotifs([]);
+    setSelectedMotifId(null);
+    setTextLayer((prev) => ({
+      ...prev,
+      text: showcase.text,
+      fontId: showcase.fontId,
+      color: showcase.inkColor,
+      fontSize: Math.max(28, Math.min(52, Math.round(showcase.widthCm * 0.65))),
+      rotationDeg: 0,
+      orientation: "vertical",
+      outline: true,
+      hasSealStamp: true,
+      xPct: 81,
+      yPct: 26,
+    }));
+    const atts = ["hemp_rope_hanger", "wooden_qr_tag"];
+    if (showcase.showTassels) atts.push("bottom_tassels");
+    if (showcase.showBrocade) atts.push("brocade_border");
+    if (showcase.showChimes) atts.push("bamboo_chimes");
+    setAttachments(atts);
+  }
+
   // Read optional ?size= or ?showcase= query param safely
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     const scParam = sp.get("showcase");
     const showcase = HERO_SHOWCASE_PRESETS.find((p) => p.id === scParam);
     if (showcase) {
-      setSizeCode(showcase.sizeCode);
-      setWidthCm(showcase.widthCm);
-      setHeightCm(showcase.heightCm);
-      setBaseColor(showcase.baseColor);
-      setBandColor(showcase.bandColor);
-      setBandStyle(showcase.bandStyle);
-      setWoodRail(showcase.woodRailCode);
-      setScenicArtworkCode(showcase.scenicArtworkCode || "NONE");
-      setMotifs([]);
-      setSelectedMotifId(null);
-      setTextLayer((prev) => ({
-        ...prev,
-        text: showcase.text,
-        fontId: showcase.fontId,
-        color: showcase.inkColor,
-        orientation: "vertical",
-        xPct: 81,
-        yPct: 26,
-      }));
-      const atts = ["hemp_rope_hanger", "wooden_qr_tag"];
-      if (showcase.showTassels) atts.push("bottom_tassels");
-      if (showcase.showBrocade) atts.push("brocade_border");
-      if (showcase.showChimes) atts.push("bamboo_chimes");
-      setAttachments(atts);
+      applyShowcasePreset(showcase);
       return;
     }
 
@@ -1248,53 +1259,71 @@ export function PalmBlindStudio() {
     inkColor?: string;
     attachments?: string[];
   }) {
+    const targetWidth = rec.widthCm || widthCm;
     if (rec.sizeCode) setSizeCode(rec.sizeCode);
     if (rec.widthCm) setWidthCm(rec.widthCm);
     if (rec.heightCm) setHeightCm(rec.heightCm);
     if (rec.baseColor) setBaseColor(rec.baseColor);
     if (rec.bandColor) setBandColor(rec.bandColor);
-    if (rec.bandStyle) setBandStyle(rec.bandStyle);
     if (rec.woodRail) setWoodRail(rec.woodRail);
-    if (rec.scenicArtworkCode) {
+
+    // Ensure clean polished slats so artwork & text render vividly
+    setSlatPrepPct(100);
+    setSurfaceFinish("oiled");
+
+    const hasScenic = Boolean(rec.scenicArtworkCode && rec.scenicArtworkCode !== "NONE");
+    if (hasScenic && rec.scenicArtworkCode) {
       setScenicArtworkCode(rec.scenicArtworkCode);
       setScenicOpacity(
         typeof rec.scenicOpacity === "number"
           ? Math.round(rec.scenicOpacity * 100)
           : 90
       );
+      setTilingPatternCode("NONE");
+      setBandStyle("none");
     } else {
       setScenicArtworkCode("NONE");
+      setTilingPatternCode("TRE_TRUC");
+      setBandStyle(rec.bandStyle || "double");
     }
-    if (rec.motifCode) {
-      const mMeta = MOTIFS.find((m) => m.code === rec.motifCode);
-      if (mMeta) {
-        const newId = `motif-ai-${Date.now()}`;
-        setMotifs([
-          {
-            id: newId,
-            code: mMeta.code,
-            svgUrl: mMeta.svgUrl,
-            name: mMeta.name,
-            color: rec.motifColor || "#2D1F16",
-            scalePct: 54,
-            rotationDeg: 0,
-            xPct: 50,
-            yPct: 40,
-          },
-        ]);
-        setSelectedMotifId(newId);
-        setSelectedLayer("motif");
-      } else {
-        setMotifs([]);
-      }
+
+    const mMeta = rec.motifCode ? MOTIFS.find((m) => m.code === rec.motifCode) : null;
+    if (mMeta) {
+      const newId = `motif-ai-${Date.now()}`;
+      setMotifs([
+        {
+          id: newId,
+          code: mMeta.code,
+          svgUrl: mMeta.svgUrl,
+          name: mMeta.name,
+          color: rec.motifColor || "#2D1F16",
+          scalePct: hasScenic ? 32 : 46,
+          rotationDeg: 0,
+          xPct: hasScenic ? 20 : 50,
+          yPct: hasScenic ? 80 : 42,
+        },
+      ]);
+      setSelectedMotifId(newId);
+      setSelectedLayer("motif");
     } else {
       setMotifs([]);
     }
+
+    const nextText = rec.text ?? textLayer.text;
+    const isShortPhrase = nextText.trim().length > 0 && nextText.trim().length <= 14;
+    const useVertical = hasScenic && isShortPhrase;
     setTextLayer((prev) => ({
       ...prev,
-      text: rec.text ?? prev.text,
+      text: nextText,
       fontId: rec.fontId ?? prev.fontId,
       color: rec.inkColor ?? prev.color,
+      fontSize: Math.max(26, Math.min(54, Math.round(targetWidth * 0.65))),
+      rotationDeg: 0,
+      orientation: useVertical ? "vertical" : "horizontal",
+      outline: true,
+      hasSealStamp: true,
+      xPct: useVertical ? 82 : 50,
+      yPct: useVertical ? 26 : hasScenic ? 16 : mMeta ? 78 : 50,
     }));
     if (Array.isArray(rec.attachments)) setAttachments(rec.attachments);
   }
@@ -1374,6 +1403,10 @@ export function PalmBlindStudio() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          widthCm: metrics.widthCm,
+          heightCm: metrics.heightCm,
+          scenicArtworkCode,
+          motifs,
           strokes,
           textLayer,
           baseColor,
@@ -1384,10 +1417,15 @@ export function PalmBlindStudio() {
       if (!j.success) {
         setErrorMsg(j.error?.message || "Không thể tinh chỉnh.");
       } else {
+        setSlatPrepPct(100);
         setStrokes(j.data.refinedStrokes);
+        if (Array.isArray(j.data.refinedMotifs)) setMotifs(j.data.refinedMotifs);
         setTextLayer(j.data.refinedTextLayer);
         setBandStyle(j.data.recommendedBandStyle);
         setBandColor(j.data.recommendedBandColor);
+        if (typeof j.data.recommendedScenicOpacity === "number") {
+          setScenicOpacity(j.data.recommendedScenicOpacity);
+        }
         setAiNote(j.data.summaryNote);
       }
     } catch {
@@ -1657,7 +1695,7 @@ export function PalmBlindStudio() {
               className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-wood/20 bg-linen px-3.5 py-2 text-xs font-semibold text-ink-wood hover:bg-palm-gold/30"
             >
               <Wand2 className="h-3.5 w-3.5 text-seal-red" />
-              {refining ? "Đang cân…" : "Cân chữ"}
+              {refining ? "Đang xếp..." : "AI Xếp Bố Cục"}
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-earth">
@@ -1684,8 +1722,8 @@ export function PalmBlindStudio() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
-        {/* LEFT (Mobile Sticky Preview Stage so tools stay docked right underneath without scrolling!) */}
-        <div className="sticky top-1.5 z-30 space-y-2 lg:static lg:col-span-7 lg:space-y-4">
+        {/* LEFT (Sticky Preview Stage on both mobile and desktop so edits are always visible) */}
+        <div className="sticky top-1.5 z-30 space-y-2 lg:top-20 lg:col-span-7 lg:self-start lg:space-y-4">
           <div className="rounded-xl border border-ink-wood/20 bg-paper/95 p-2 shadow-md backdrop-blur sm:bg-linen/70 sm:p-4 sm:shadow-none">
             {/* Persistent Tool Dock right above canvas — Zero-Clip Grid on Mobile */}
             <div className="mb-2 grid gap-1.5 border-b border-ink-wood/12 pb-2 text-[11px] sm:mb-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:pb-3 sm:text-xs">
@@ -1766,7 +1804,17 @@ export function PalmBlindStudio() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-4 gap-1 rounded-lg border border-ink-wood/15 bg-paper p-0.5 sm:flex sm:items-center sm:p-1">
+              <div className="grid grid-cols-5 gap-1 rounded-lg border border-ink-wood/15 bg-paper p-0.5 sm:flex sm:items-center sm:p-1">
+                <button
+                  type="button"
+                  disabled={refining}
+                  onClick={handleAiRefine}
+                  title="AI tự sắp xếp lại chữ, họa tiết, nét vẽ & độ nét cân đối toàn bức mành"
+                  className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-md border border-seal-red/30 bg-seal-red/10 px-1.5 py-1.5 font-bold text-seal-red hover:bg-seal-red hover:text-paper sm:px-2.5"
+                >
+                  <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{refining ? "Đang xếp..." : "Xếp đẹp"}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("craft2d")}
@@ -2332,8 +2380,29 @@ export function PalmBlindStudio() {
           </details>
         </div>
 
-        {/* RIGHT: Structured Atelier Panel */}
-        <div className="space-y-4 lg:col-span-5">
+        {/* RIGHT: Structured Compact Atelier Panel */}
+        <div className="space-y-3 lg:col-span-5 lg:max-h-[calc(100vh-110px)] lg:overflow-y-auto lg:pr-1">
+          {/* 1-Click Showcase Presets so users immediately get balanced artisan compositions */}
+          <div className="rounded-lg border border-ink-wood/15 bg-paper p-3">
+            <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-ink-wood">
+              <span>Mẫu phối đẹp sẵn (bấm 1 chạm để sửa theo ý)</span>
+              <span className="text-seal-red">{HERO_SHOWCASE_PRESETS.length} mẫu</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              {HERO_SHOWCASE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyShowcasePreset(preset)}
+                  className="truncate rounded-md border border-ink-wood/15 bg-linen/60 px-2.5 py-1.5 text-left font-semibold text-ink-wood hover:border-seal-red hover:bg-paper"
+                  title={preset.name}
+                >
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="rounded-lg border border-ink-wood/20 bg-paper p-4 sm:p-5">
             <div className="grid grid-cols-5 gap-1 rounded-md bg-linen p-1 text-[10px] font-semibold sm:text-[11px]">
               {[
@@ -2366,26 +2435,27 @@ export function PalmBlindStudio() {
             <div className="mt-5 space-y-5 text-xs">
               {activeTab === "slats" && (
                 <>
-                  {/* Craft Bench Step 1: Slat Cleaning & Smoothing (House Flipper 2 feel) */}
-                  <div className="rounded-lg border border-ink-wood/15 bg-linen/50 p-3">
-                    <div className="flex items-center justify-between font-bold text-ink-wood">
-                      <span>Công đoạn 1: Chuốt &amp; Làm sạch phôi nan</span>
-                      <span className="tabular-nums text-seal-red">{slatPrepPct}%</span>
+                  <details className="rounded-lg border border-ink-wood/15 bg-linen/45 px-3 py-2">
+                    <summary className="flex cursor-pointer items-center justify-between font-bold text-ink-wood">
+                      <span>Điều chỉnh chuốt phôi nan ({slatPrepPct}%)</span>
+                      <span className="text-[11px] font-normal text-ink-earth">Mặc định: Sáng mịn 100%</span>
+                    </summary>
+                    <div className="pt-2">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={slatPrepPct}
+                        onChange={(e) => setSlatPrepPct(Number(e.target.value))}
+                        className="w-full accent-palm-deep"
+                      />
+                      <div className="mt-1 flex justify-between text-[10px] text-ink-earth">
+                        <span>Phôi thô sẫm màu</span>
+                        <span>Nan chuốt mịn sẵn sàng lên màu</span>
+                      </div>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={slatPrepPct}
-                      onChange={(e) => setSlatPrepPct(Number(e.target.value))}
-                      className="mt-2 w-full accent-palm-deep"
-                    />
-                    <div className="mt-1 flex justify-between text-[10px] text-ink-earth">
-                      <span>Phôi thô sẫm màu</span>
-                      <span>Nan chuốt mịn sẵn sàng lên màu</span>
-                    </div>
-                  </div>
+                  </details>
 
                   <div>
                     <div className="mb-2 font-bold text-ink-wood">
