@@ -379,6 +379,7 @@ class SendEmailRequest(BaseModel):
     to: str
     subject: str
     textBody: str
+    htmlBody: str | None = None
     smtpHost: str = "smtp.gmail.com"
     smtpPort: int = 587
     smtpUser: str = ""
@@ -808,6 +809,8 @@ def send_email(req: SendEmailRequest) -> dict[str, Any]:
         msg["From"] = f"Mành Cọ Đồng Thịnh <{smtp_user}>"
         msg["To"] = req.to
         msg.set_content(req.textBody)
+        if req.htmlBody and req.htmlBody.strip():
+            msg.add_alternative(req.htmlBody, subtype="html")
 
         context = ssl.create_default_context()
         if smtp_port == 465:
