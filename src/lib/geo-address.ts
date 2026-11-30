@@ -17,15 +17,9 @@ export interface ResolvedVnAddress {
   addressDetail: string;
 }
 
-interface RawV2Ward {
-  name: string;
-}
-interface RawV2Province {
-  name: string;
-  wards: RawV2Ward[];
-}
-
 let cachedProvincesV2: VnProvince2Level[] | null = null;
+const searchCache = new Map<string, ResolvedVnAddress[]>();
+const reverseCache = new Map<string, ResolvedVnAddress>();
 
 function stripAdminPrefix(name: string): string {
   return name
@@ -51,7 +45,6 @@ export function matchBestAdminOption(
   const exact = options.find((o) => stripAdminPrefix(o) === cleanTarget);
   if (exact) return exact;
 
-  // Prefer options that match full prefix words (e.g. "Phường Hội An" over "Phường Hội An Tây")
   const startsWith = options.find((o) =>
     stripAdminPrefix(o).startsWith(cleanTarget)
   );
@@ -74,83 +67,25 @@ function buildFallbackV2(): VnProvince2Level[] {
 }
 
 /**
- * Load all 34 merged Vietnam provinces & full wards (07/2025 2-level structure)
- * from provinces.open-api.vn/api/v2/, cached in sessionStorage with local fallback.
+ * Loads all 34 merged Vietnam provinces & 3,323 wards from static bundled JSON
+ * (`/data/vn-34-provinces-v2.json`, ~65 KB) — 0 external API calls forever.
  */
 export async function loadAllVnProvincesV2(): Promise<VnProvince2Level[]> {
   if (cachedProvincesV2) return cachedProvincesV2;
-  if (typeof window !== "undefined") {
-    try {
-      const saved = window.sessionStorage.getItem("manhco_vn_34_v2");
-      if (saved) {
-        const parsed = JSON.parse(saved) as VnProvince2Level[];
-        if (Array.isArray(parsed) && parsed.length === 34) {
-          cachedProvincesV2 = parsed;
-          return parsed;
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }
-
   try {
-    const res = await fetch("https://provinces.open-api.vn/api/v2/?depth=2", {
-      signal: AbortSignal.timeout(8000),
+    const res = await fetch("/data/vn-34-provinces-v2.json", {
+      cache: "force-cache",
     });
-    if (!res.ok) throw new Error("PROVINCES_V2_FAIL");
-    const raw = (await res.json()) as RawV2Province[];
-    if (!Array.isArray(raw) || raw.length < 25) throw new Error("PROVINCES_V2_EMPTY");
-
-    const coordMap = new Map(
-      VN_PROVINCES.map((p) => [
-        stripAdminPrefix(p.name),
-        { lat: p.lat, lng: p.lng },
-      ])
-    );
-
-    const normalized: VnProvince2Level[] = raw.map((p) => {
-      const cleanName = p.name.replace(/^(Tỉnh|Thành phố)\s+/i, "").trim();
-      const coords = coordMap.get(stripAdminPrefix(cleanName)) || {
-        lat: 16.0471,
-        lng: 108.2068,
-      };
-      const wards = (p.wards || []).map((w) => w.name);
-
-      // Keep Thái Nguyên traditional craft hamlets pinned at top of ward list
-      if (stripAdminPrefix(cleanName) === "thai nguyen") {
-        const heritageTop = [
-          "Xã Định Hóa (Làng Bầng - Đồng Thịnh cũ)",
-          "Xã Phú Đình (ATK Định Hóa)",
-        ];
-        for (const h of heritageTop.reverse()) {
-          if (!wards.includes(h)) wards.unshift(h);
-        }
-      }
-
-      return {
-        name: cleanName,
-        lat: coords.lat,
-        lng: coords.lng,
-        wards: wards.length > 0 ? wards : ["Trung tâm"],
-      };
-    });
-
-    cachedProvincesV2 = normalized;
-    if (typeof window !== "undefined") {
-      try {
-        window.sessionStorage.setItem(
-          "manhco_vn_34_v2",
-          JSON.stringify(normalized)
-        );
-      } catch {
-        // ignore quota errors
-      }
+    if (!res.ok) throw new Error("STATIC_PROVINCES_LOAD_FAIL");
+    const parsed = (await res.json()) as VnProvince2Level[];
+    if (Array.isArray(parsed) && parsed.length >= 30) {
+      cachedProvincesV2 = parsed;
+      return parsed;
     }
-    return normalized;
   } catch {
-    return buildFallbackV2();
+    // Fallback to minimal local constant when running outside browser
   }
+  return buildFallbackV2();
 }
 
 interface ArcGisCandidate {
@@ -198,15 +133,87 @@ function extractLeadingHouseNumber(query: string): string {
   return m ? m[1] : "";
 }
 
+function readCachedSearch(key: string): ResolvedVnAddress[] | null {
+  if (searchCache.has(key)) return searchCache.get(key) || null;
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem(`mc_geo_s_${key}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as ResolvedVnAddress[];
+        searchCache.set(key, parsed);
+        return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return null;
+}
+
+function writeCachedSearch(key: string, val: ResolvedVnAddress[]) {
+  if (val.length === 0) return;
+  searchCache.set(key, val);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(`mc_geo_s_${key}`, JSON.stringify(val));
+    } catch {
+      // ignore quota exceeded
+    }
+  }
+}
+
 /**
- * Primary free geocoder: ArcGIS World Geocoder (accurate Vietnamese street names & merged cities).
- * Falls back to OpenStreetMap Nominatim when ArcGIS yields no match.
+ * Searches Vietnamese addresses with session cache so repeated lookups spend 0 requests.
+ * Priority: Geoapify (if NEXT_PUBLIC_GEOAPIFY_KEY is set) -> ArcGIS World (0-key) -> OSM Nominatim.
  */
 export async function searchVnAddress(
   query: string
 ): Promise<ResolvedVnAddress[]> {
   const q = query.trim();
   if (!q) return [];
+  const cacheKey = q.toLowerCase();
+  const cached = readCachedSearch(cacheKey);
+  if (cached) return cached;
+
+  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY?.trim();
+  if (geoapifyKey) {
+    try {
+      const url =
+        `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(q)}` +
+        `&filter=countrycode:vn&lang=vi&limit=5&format=json&apiKey=${encodeURIComponent(geoapifyKey)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          results?: Array<{
+            lat: number;
+            lon: number;
+            formatted?: string;
+            address_line1?: string;
+            state?: string;
+            city?: string;
+            county?: string;
+            suburb?: string;
+            quarter?: string;
+          }>;
+        };
+        const items = (json.results || []).map((r) => ({
+          lat: Number(r.lat.toFixed(5)),
+          lng: Number(r.lon.toFixed(5)),
+          displayName: r.formatted || r.address_line1 || q,
+          province: (r.state || r.city || "").trim(),
+          district: (r.county || r.city || "Chính quyền 2 cấp").trim(),
+          ward: (r.quarter || r.suburb || "").trim(),
+          addressDetail: (r.address_line1 || "").trim(),
+        }));
+        if (items.length > 0) {
+          writeCachedSearch(cacheKey, items);
+          return items;
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+  }
 
   try {
     const arcUrl =
@@ -219,7 +226,7 @@ export async function searchVnAddress(
       const list = json.candidates || [];
       if (list.length > 0) {
         const userHouseNum = extractLeadingHouseNumber(q);
-        return list.map((c) => {
+        const mapped = list.map((c) => {
           const a = c.attributes || {};
           const rawStreet =
             a.Address ||
@@ -230,19 +237,18 @@ export async function searchVnAddress(
             userHouseNum && !rawStreet.startsWith(userHouseNum)
               ? `${userHouseNum} ${rawStreet.replace(/^Đường\s+/i, "")}`.trim()
               : rawStreet;
-          const province = (a.Region || a.City || "").trim();
-          const ward = (a.Nbrhd || a.District || a.City || "").trim();
-          const district = (a.City || a.Subregion || "Chính quyền 2 cấp").trim();
           return {
             lat: Number(c.location.y.toFixed(5)),
             lng: Number(c.location.x.toFixed(5)),
             displayName: a.Match_addr || c.address,
-            province,
-            district,
-            ward,
+            province: (a.Region || a.City || "").trim(),
+            district: (a.City || a.Subregion || "Chính quyền 2 cấp").trim(),
+            ward: (a.Nbrhd || a.District || a.City || "").trim(),
             addressDetail: streetWithNum,
           };
         });
+        writeCachedSearch(cacheKey, mapped);
+        return mapped;
       }
     }
   } catch {
@@ -254,7 +260,7 @@ export async function searchVnAddress(
     const res = await fetch(osmUrl, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) return [];
     const data = (await res.json()) as NominatimItem[];
-    return Array.isArray(data)
+    const mapped = Array.isArray(data)
       ? data.map((item) => {
           const a = item.address || {};
           const street = [a.house_number, a.road].filter(Boolean).join(" ").trim();
@@ -277,6 +283,8 @@ export async function searchVnAddress(
           };
         })
       : [];
+    writeCachedSearch(cacheKey, mapped);
+    return mapped;
   } catch {
     return [];
   }
@@ -286,6 +294,9 @@ export async function reverseVnAddress(
   lat: number,
   lng: number
 ): Promise<ResolvedVnAddress | null> {
+  const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  if (reverseCache.has(key)) return reverseCache.get(key) || null;
+
   try {
     const arcUrl =
       "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode" +
@@ -306,7 +317,7 @@ export async function reverseVnAddress(
       };
       if (json.address) {
         const a = json.address;
-        return {
+        const resolved: ResolvedVnAddress = {
           lat: Number((json.location?.y ?? lat).toFixed(5)),
           lng: Number((json.location?.x ?? lng).toFixed(5)),
           displayName: a.Match_addr || a.Address || `${lat}, ${lng}`,
@@ -315,6 +326,8 @@ export async function reverseVnAddress(
           ward: (a.Neighborhood || a.District || a.City || "").trim(),
           addressDetail: (a.Address || "").trim(),
         };
+        reverseCache.set(key, resolved);
+        return resolved;
       }
     }
   } catch {
@@ -328,7 +341,7 @@ export async function reverseVnAddress(
     const item = (await res.json()) as NominatimItem;
     if (!item || !item.lat) return null;
     const a = item.address || {};
-    return {
+    const resolved: ResolvedVnAddress = {
       lat: Number(Number(item.lat).toFixed(5)),
       lng: Number(Number(item.lon).toFixed(5)),
       displayName: item.display_name,
@@ -348,6 +361,8 @@ export async function reverseVnAddress(
         item.display_name.split(",")[0]?.trim() ||
         "",
     };
+    reverseCache.set(key, resolved);
+    return resolved;
   } catch {
     return null;
   }
