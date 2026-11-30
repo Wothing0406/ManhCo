@@ -27,6 +27,7 @@ export default function PrivateAdminSettingsPage() {
   const [smtpPass, setSmtpPass] = useState("");
   const [hasSavedPass, setHasSavedPass] = useState(false);
   const [testEmailTo, setTestEmailTo] = useState("");
+  const [testTemplateType, setTestTemplateType] = useState<"CUSTOMER" | "ADMIN" | "WORKSHOP">("ADMIN");
   const [testingEmail, setTestingEmail] = useState(false);
 
   const [msg, setMsg] = useState<string | null>(null);
@@ -122,7 +123,7 @@ export default function PrivateAdminSettingsPage() {
     const r = await fetch("/api/admin/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ testTo: to }),
+      body: JSON.stringify({ testTo: to, templateType: testTemplateType }),
     });
     const j = await r.json();
     setTestingEmail(false);
@@ -234,22 +235,46 @@ export default function PrivateAdminSettingsPage() {
               Lưu Cấu Hình Gmail
             </button>
 
-            <div className="flex gap-2 border-t border-ink-wood/10 pt-3">
-              <input
-                type="email"
-                value={testEmailTo}
-                onChange={(e) => setTestEmailTo(e.target.value)}
-                placeholder="Email nhận thử (để trống = Gmail Admin)"
-                className="flex-1 rounded-xl border border-ink-wood/20 bg-linen/40 px-2.5 py-2"
-              />
-              <button
-                type="button"
-                disabled={testingEmail}
-                onClick={sendTestGmail}
-                className="rounded-xl bg-ink-wood px-3 py-2 font-bold text-paper hover:bg-seal-red disabled:opacity-60"
-              >
-                {testingEmail ? "Đang gửi..." : "Gửi thử"}
-              </button>
+            <div className="space-y-2 border-t border-ink-wood/10 pt-3">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "ADMIN", label: "Mẫu Admin điều phối" },
+                  { id: "WORKSHOP", label: "Mẫu Xưởng cô chú" },
+                  { id: "CUSTOMER", label: "Mẫu Hoá đơn khách" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      setTestTemplateType(opt.id as "CUSTOMER" | "ADMIN" | "WORKSHOP")
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      testTemplateType === opt.id
+                        ? "bg-ink-wood text-paper"
+                        : "bg-linen/70 text-ink-earth hover:bg-linen"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={testEmailTo}
+                  onChange={(e) => setTestEmailTo(e.target.value)}
+                  placeholder="Email nhận thử (để trống = Gmail Admin)"
+                  className="flex-1 rounded-xl border border-ink-wood/20 bg-linen/40 px-2.5 py-2"
+                />
+                <button
+                  type="button"
+                  disabled={testingEmail}
+                  onClick={sendTestGmail}
+                  className="rounded-xl bg-ink-wood px-3 py-2 font-bold text-paper hover:bg-seal-red disabled:opacity-60"
+                >
+                  {testingEmail ? "Đang gửi..." : "Gửi thử"}
+                </button>
+              </div>
             </div>
           </form>
 

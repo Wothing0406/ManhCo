@@ -116,12 +116,27 @@ export async function POST(
       : {};
   const workshopEmail = typeof caps.email === "string" ? caps.email.trim() : "";
   if (workshopEmail && workshopEmail.includes("@")) {
+    const { buildWorkshopOrderHtml } = await import("@/server/services/notification.service");
+    const sheetFullUrl = productionSheetUrl.startsWith("http")
+      ? productionSheetUrl
+      : `${appUrl}${productionSheetUrl}`;
     await NotificationService.sendAndLogEmail({
       orderId: order.id,
       channel: "EMAIL_WORKSHOP",
       recipient: workshopEmail,
       subject: `[Phiếu Lệnh #${order.orderCode}] Giao xưởng ${workshop.name}`,
-      textBody: `${zaloMessage}\n\nẢnh phiếu lệnh: ${appUrl}${productionSheetUrl}`,
+      textBody: `${zaloMessage}\n\nẢnh phiếu lệnh: ${sheetFullUrl}`,
+      htmlBody: buildWorkshopOrderHtml({
+        orderCode: order.orderCode,
+        workshopName: workshop.name,
+        artisanName: workshop.artisanName,
+        dimensionsText: `${primaryItem.design.widthCm} × ${primaryItem.design.heightCm} cm`,
+        slatCount: primaryItem.design.slatCount,
+        estimatedCraftPrice: order.estimatedCraftPrice,
+        magicUrl,
+        productionSheetUrl: sheetFullUrl,
+        customerNote: order.customerNote || undefined,
+      }),
       extraPayload: { orderCode: order.orderCode, workshopId: workshop.id },
     });
   }

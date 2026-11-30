@@ -72,7 +72,8 @@ export async function PATCH(
   });
 
   if (existing.customerEmail && existing.customerEmail.includes("@")) {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const { buildOrderInvoiceHtml } = await import("@/server/services/notification.service");
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://manhco-dongthinh.vercel.app";
     const totalVnd = finalCraftPrice + d.finalShippingFee;
     await NotificationService.sendAndLogEmail({
       orderId: existing.id,
@@ -87,6 +88,18 @@ export async function PATCH(
         `- Tổng cộng: ${totalVnd.toLocaleString("vi-VN")}đ`,
         `Xem chi tiết & xác nhận đơn tại: ${appUrl}/track`,
       ].join("\n"),
+      htmlBody: buildOrderInvoiceHtml({
+        orderCode: existing.orderCode,
+        customerName: existing.customerName,
+        customerPhone: existing.customerPhone,
+        itemsCount: 1,
+        fulfillmentLabel: existing.fulfillmentType,
+        estimatedCraftPrice: finalCraftPrice,
+        shippingFee: d.finalShippingFee,
+        isFinalQuote: true,
+        leadDays: d.workshopLeadDays,
+        trackUrl: `${appUrl}/track`,
+      }),
       extraPayload: { orderCode: existing.orderCode, status: d.nextStatus },
     });
   }

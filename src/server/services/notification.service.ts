@@ -45,6 +45,46 @@ function escapeHtml(input: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function renderEmailShell(params: {
+  badge: string;
+  headerBg?: string;
+  bodyHtml: string;
+  footerText: string;
+}): string {
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:24px 12px;background:#F5F1E8;font-family:'Segoe UI',Arial,sans-serif;color:#2E241C;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E2D9C8;border-radius:12px;overflow:hidden;">
+    <tr>
+      <td style="padding:18px 24px;background:${params.headerBg || "#241A13"};color:#FBF9F5;">
+        <div style="font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:#D6C38B;">${escapeHtml(params.badge)}</div>
+        <div style="margin-top:4px;font-size:18px;font-weight:700;">Mành Cọ Phygital Đồng Thịnh</div>
+        <div style="margin-top:2px;font-size:12px;color:#E7DFD1;">Làng Bầng, Định Hóa, Thái Nguyên</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px 24px;">
+        ${params.bodyHtml}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 24px;background:#FBF9F5;border-top:1px solid #EFE8DA;font-size:11px;color:#7A6C5F;text-align:center;">
+        ${escapeHtml(params.footerText)}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function formatNowVi(createdAtText?: string): string {
+  return (
+    createdAtText ||
+    new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date())
+  );
+}
+
 export function buildOrderInvoiceHtml(params: {
   orderCode: string;
   customerName: string;
@@ -54,97 +94,163 @@ export function buildOrderInvoiceHtml(params: {
   addressSummary?: string;
   workshopName?: string | null;
   estimatedCraftPrice: number;
+  shippingFee?: number;
+  isFinalQuote?: boolean;
+  leadDays?: number;
   priceNote?: string;
   trackUrl: string;
   createdAtText?: string;
 }): string {
+  const craftVnd = new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice) + " đ";
+  const shipVnd =
+    params.shippingFee !== undefined
+      ? new Intl.NumberFormat("vi-VN").format(params.shippingFee) + " đ"
+      : null;
+  const totalVnd =
+    new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice + (params.shippingFee || 0)) + " đ";
+
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid #EFE8DA;padding-bottom:12px;">
+      <tr>
+        <td>
+          <div style="font-size:12px;color:#6E5F52;">${params.isFinalQuote ? "BÁO GIÁ CHỐT ĐƠN HÀNG" : "PHIẾU XÁC NHẬN ĐƠN HÀNG"}</div>
+          <div style="font-size:20px;font-weight:700;color:#9B3528;margin-top:2px;">#${escapeHtml(params.orderCode)}</div>
+        </td>
+        <td align="right" style="font-size:12px;color:#6E5F52;vertical-align:top;">${escapeHtml(formatNowVi(params.createdAtText))}</td>
+      </tr>
+    </table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;font-size:13px;line-height:1.6;">
+      <tr><td style="padding:3px 0;color:#6E5F52;width:130px;">Khách hàng</td><td style="padding:3px 0;font-weight:600;">${escapeHtml(params.customerName)}</td></tr>
+      <tr><td style="padding:3px 0;color:#6E5F52;">SĐT / Zalo</td><td style="padding:3px 0;">${escapeHtml(params.customerPhone)}</td></tr>
+      <tr><td style="padding:3px 0;color:#6E5F52;">Hình thức nhận</td><td style="padding:3px 0;">${escapeHtml(params.fulfillmentLabel)}</td></tr>
+      ${params.addressSummary ? `<tr><td style="padding:3px 0;color:#6E5F52;">Địa điểm</td><td style="padding:3px 0;">${escapeHtml(params.addressSummary)}</td></tr>` : ""}
+      ${params.workshopName ? `<tr><td style="padding:3px 0;color:#6E5F52;">Xưởng phụ trách</td><td style="padding:3px 0;font-weight:600;">${escapeHtml(params.workshopName)}</td></tr>` : ""}
+      ${params.leadDays ? `<tr><td style="padding:3px 0;color:#6E5F52;">Thời gian làm</td><td style="padding:3px 0;">Dự kiến ${params.leadDays} ngày</td></tr>` : ""}
+    </table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;border:1px solid #EFE8DA;border-radius:8px;border-collapse:separate;overflow:hidden;font-size:13px;">
+      <tr style="background:#FBF9F5;">
+        <th align="left" style="padding:10px 12px;border-bottom:1px solid #EFE8DA;color:#6E5F52;">Hạng mục</th>
+        <th align="center" style="padding:10px 12px;border-bottom:1px solid #EFE8DA;color:#6E5F52;">SL</th>
+        <th align="right" style="padding:10px 12px;border-bottom:1px solid #EFE8DA;color:#6E5F52;">Thành tiền</th>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px;">${params.isFinalQuote ? "Giá công làm mành chốt với xưởng" : "Mành cọ thủ công theo yêu cầu"}</td>
+        <td align="center" style="padding:10px 12px;">${params.itemsCount} mẫu</td>
+        <td align="right" style="padding:10px 12px;font-weight:700;">${craftVnd}</td>
+      </tr>
+      ${shipVnd ? `<tr><td style="padding:8px 12px;border-top:1px solid #EFE8DA;color:#6E5F52;" colspan="2">Phí vận chuyển</td><td align="right" style="padding:8px 12px;border-top:1px solid #EFE8DA;">${shipVnd}</td></tr>` : ""}
+      <tr style="background:#FBF9F5;">
+        <td style="padding:10px 12px;border-top:1px solid #EFE8DA;font-weight:700;" colspan="2">${params.isFinalQuote ? "TỔNG THANH TOÁN" : "TẠM TÍNH THAM KHẢO"}</td>
+        <td align="right" style="padding:10px 12px;border-top:1px solid #EFE8DA;font-weight:700;color:#9B3528;font-size:15px;">${totalVnd}</td>
+      </tr>
+    </table>
+    <div style="margin-top:14px;padding:10px 12px;background:#FBF9F5;border-left:3px solid #9B3528;font-size:12px;line-height:1.5;color:#5C5046;">
+      ${escapeHtml(params.priceNote || (params.isFinalQuote ? "Báo giá đã được cô chú nghệ nhân xác nhận từ bản rập thực tế." : "Giá mẫu tham khảo. Cô chú nghệ nhân sẽ kiểm tra bản rập kích thước thực tế và báo giá công chốt đơn qua Zalo/Email."))}
+    </div>
+    <div style="margin-top:20px;text-align:center;">
+      <a href="${escapeHtml(params.trackUrl)}" style="display:inline-block;padding:11px 24px;background:#9B3528;color:#FFFFFF;text-decoration:none;border-radius:999px;font-size:13px;font-weight:700;">
+        Theo dõi tiến độ đơn hàng
+      </a>
+    </div>`;
+
+  return renderEmailShell({
+    badge: "Hợp tác xã Làng Nghề · Khách hàng",
+    bodyHtml,
+    footerText: "Cảm ơn bạn đã đồng hành cùng nghề mành cọ truyền thống Đồng Thịnh, Thái Nguyên.",
+  });
+}
+
+export function buildAdminOrderAlertHtml(params: {
+  orderCode: string;
+  customerName: string;
+  customerPhone: string;
+  itemsCount: number;
+  fulfillmentLabel: string;
+  addressSummary?: string;
+  workshopName?: string | null;
+  estimatedCraftPrice: number;
+  adminUrl: string;
+}): string {
   const formattedPrice = new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice) + " đ";
-  const dateText =
-    params.createdAtText ||
-    new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+  const bodyHtml = `
+    <div style="padding:10px 14px;background:#FDF2F0;border:1px solid #F2C6BF;border-radius:8px;font-size:13px;font-weight:700;color:#9B3528;">
+      CẦN ĐIỀU PHỐI: ĐƠN HÀNG MỚI #${escapeHtml(params.orderCode)}
+    </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;font-size:13px;line-height:1.65;">
+      <tr><td style="padding:4px 0;color:#6E5F52;width:135px;">Khách hàng</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(params.customerName)}</td></tr>
+      <tr><td style="padding:4px 0;color:#6E5F52;">SĐT / Zalo khách</td><td style="padding:4px 0;"><a href="tel:${escapeHtml(params.customerPhone)}" style="color:#9B3528;font-weight:700;text-decoration:none;">${escapeHtml(params.customerPhone)}</a></td></tr>
+      <tr><td style="padding:4px 0;color:#6E5F52;">Số lượng mẫu</td><td style="padding:4px 0;">${params.itemsCount} mẫu</td></tr>
+      <tr><td style="padding:4px 0;color:#6E5F52;">Hình thức nhận</td><td style="padding:4px 0;">${escapeHtml(params.fulfillmentLabel)}</td></tr>
+      ${params.addressSummary ? `<tr><td style="padding:4px 0;color:#6E5F52;">Địa điểm giao</td><td style="padding:4px 0;">${escapeHtml(params.addressSummary)}</td></tr>` : ""}
+      <tr><td style="padding:4px 0;color:#6E5F52;">Xưởng khách chọn</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(params.workshopName || "Chưa chọn (Admin điều phối)")}</td></tr>
+      <tr><td style="padding:4px 0;color:#6E5F52;">Giá mẫu tham khảo</td><td style="padding:4px 0;font-weight:700;color:#9B3528;">${formattedPrice}</td></tr>
+    </table>
+    <div style="margin-top:20px;text-align:center;">
+      <a href="${escapeHtml(params.adminUrl)}" style="display:inline-block;padding:12px 24px;background:#241A13;color:#FBF9F5;text-decoration:none;border-radius:999px;font-size:13px;font-weight:700;">
+        Mở Cổng Điều Phối & Giao Xưởng
+      </a>
+    </div>`;
 
-  return `<!DOCTYPE html>
-<html lang="vi">
-<head><meta charset="utf-8" /></head>
-<body style="margin:0;padding:24px 12px;background:#F5F1E8;font-family:'Segoe UI',Arial,sans-serif;color:#2E241C;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E2D9C8;border-radius:12px;overflow:hidden;">
-    <tr>
-      <td style="padding:20px 24px;background:#241A13;color:#FBF9F5;">
-        <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#D6C38B;">Hợp tác xã Làng Nghề</div>
-        <div style="margin-top:4px;font-size:18px;font-weight:700;">Mành Cọ Phygital Đồng Thịnh</div>
-        <div style="margin-top:2px;font-size:12px;color:#E7DFD1;">Làng Bầng, Định Hóa, Thái Nguyên</div>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:22px 24px;">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #EFE8DA;padding-bottom:12px;">
-          <div>
-            <div style="font-size:12px;color:#6E5F52;">PHIẾU XÁC NHẬN ĐƠN HÀNG</div>
-            <div style="font-size:20px;font-weight:700;color:#9B3528;margin-top:2px;">#${escapeHtml(params.orderCode)}</div>
-          </div>
-          <div style="font-size:12px;color:#6E5F52;text-align:right;">${escapeHtml(dateText)}</div>
-        </div>
+  return renderEmailShell({
+    badge: "Cổng Điều Phối Nội Bộ (Admin)",
+    headerBg: "#1F1711",
+    bodyHtml,
+    footerText: "Thư thông báo nội bộ tự động dành cho Quản trị viên HTX Mành Cọ Đồng Thịnh.",
+  });
+}
 
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;font-size:13px;line-height:1.6;">
-          <tr>
-            <td style="padding:4px 0;color:#6E5F52;width:130px;">Khách hàng</td>
-            <td style="padding:4px 0;font-weight:600;">${escapeHtml(params.customerName)}</td>
-          </tr>
-          <tr>
-            <td style="padding:4px 0;color:#6E5F52;">SĐT / Zalo</td>
-            <td style="padding:4px 0;">${escapeHtml(params.customerPhone)}</td>
-          </tr>
-          <tr>
-            <td style="padding:4px 0;color:#6E5F52;">Hình thức nhận</td>
-            <td style="padding:4px 0;">${escapeHtml(params.fulfillmentLabel)}</td>
-          </tr>
-          ${
-            params.addressSummary
-              ? `<tr><td style="padding:4px 0;color:#6E5F52;">Địa điểm</td><td style="padding:4px 0;">${escapeHtml(params.addressSummary)}</td></tr>`
-              : ""
-          }
-          ${
-            params.workshopName
-              ? `<tr><td style="padding:4px 0;color:#6E5F52;">Xưởng phụ trách</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(params.workshopName)}</td></tr>`
-              : ""
-          }
-        </table>
+export function buildWorkshopOrderHtml(params: {
+  orderCode: string;
+  workshopName: string;
+  artisanName?: string;
+  dimensionsText?: string;
+  slatCount?: number;
+  estimatedCraftPrice: number;
+  magicUrl?: string;
+  productionSheetUrl?: string;
+  customerNote?: string;
+  isPreAlert?: boolean;
+}): string {
+  const formattedPrice = new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice) + " đ";
+  const greeting = params.artisanName ? `Kính gửi ${params.artisanName} (${params.workshopName}),` : `Kính gửi ${params.workshopName},`;
+  const bodyHtml = `
+    <div style="font-size:16px;font-weight:700;color:#2E241C;">${escapeHtml(greeting)}</div>
+    <p style="margin:8px 0 14px;font-size:14px;line-height:1.6;color:#4B3E33;">
+      ${
+        params.isPreAlert
+          ? `Có khách vừa chọn xưởng của cô chú cho đơn <strong>#${escapeHtml(params.orderCode)}</strong>. Ban quản lý sẽ sớm gửi Phiếu Lệnh & Link nhận đơn chính thức.`
+          : `Ban quản lý gửi cô chú <strong>Phiếu Lệnh Sản Xuất</strong> cho đơn hàng <strong>#${escapeHtml(params.orderCode)}</strong>.`
+      }
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FBF9F5;border:1px solid #E2D9C8;border-radius:10px;padding:14px;font-size:15px;line-height:1.7;">
+      ${params.dimensionsText ? `<tr><td style="padding:3px 10px;color:#6E5F52;width:130px;">Kích thước</td><td style="padding:3px 10px;font-weight:700;">${escapeHtml(params.dimensionsText)}</td></tr>` : ""}
+      ${params.slatCount ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Số nan ước tính</td><td style="padding:3px 10px;font-weight:700;">${params.slatCount} nan</td></tr>` : ""}
+      <tr><td style="padding:3px 10px;color:#6E5F52;">Giá tham khảo</td><td style="padding:3px 10px;font-weight:700;color:#9B3528;">${formattedPrice}</td></tr>
+      ${params.customerNote ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Ghi chú khách</td><td style="padding:3px 10px;">${escapeHtml(params.customerNote)}</td></tr>` : ""}
+    </table>
+    ${
+      params.magicUrl
+        ? `<div style="margin-top:20px;text-align:center;">
+             <a href="${escapeHtml(params.magicUrl)}" style="display:inline-block;padding:14px 26px;background:#9B3528;color:#FFFFFF;text-decoration:none;border-radius:999px;font-size:15px;font-weight:700;">
+               Bấm 1 Chạm Xem Bản Rập & Báo Giá
+             </a>
+           </div>`
+        : ""
+    }
+    ${
+      params.productionSheetUrl
+        ? `<div style="margin-top:12px;text-align:center;font-size:13px;">
+             <a href="${escapeHtml(params.productionSheetUrl)}" style="color:#2E241C;font-weight:600;">Xem / Tải ảnh Phiếu Lệnh 1 trang (PNG)</a>
+           </div>`
+        : ""
+    }`;
 
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:18px;border:1px solid #EFE8DA;border-radius:8px;border-collapse:separate;overflow:hidden;font-size:13px;">
-          <tr style="background:#FBF9F5;">
-            <th align="left" style="padding:10px 12px;border-bottom:1px solid #EFE8DA;color:#6E5F52;font-weight:600;">Hạng mục</th>
-            <th align="center" style="padding:10px 12px;border-bottom:1px solid #EFE8DA;color:#6E5F52;font-weight:600;">Số lượng</th>
-            <th align="right" style="padding:10px 12px;border-bottom:1px solid #EFE8DA;color:#6E5F52;font-weight:600;">Tạm tính</th>
-          </tr>
-          <tr>
-            <td style="padding:12px;">Mành cọ thủ công thiết kế theo yêu cầu</td>
-            <td align="center" style="padding:12px;">${params.itemsCount} mẫu</td>
-            <td align="right" style="padding:12px;font-weight:700;color:#9B3528;">${formattedPrice}</td>
-          </tr>
-        </table>
-
-        <div style="margin-top:14px;padding:10px 12px;background:#FBF9F5;border-left:3px solid #9B3528;font-size:12px;line-height:1.5;color:#5C5046;">
-          ${escapeHtml(
-            params.priceNote ||
-              "Giá mẫu tham khảo. Cô chú nghệ nhân sẽ kiểm tra bản rập kích thước thực tế và báo giá công chốt đơn qua Zalo/Email."
-          )}
-        </div>
-
-        <div style="margin-top:20px;text-align:center;">
-          <a href="${escapeHtml(params.trackUrl)}" style="display:inline-block;padding:11px 24px;background:#9B3528;color:#FFFFFF;text-decoration:none;border-radius:999px;font-size:13px;font-weight:700;">
-            Theo dõi tiến độ đơn hàng
-          </a>
-        </div>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:14px 24px;background:#FBF9F5;border-top:1px solid #EFE8DA;font-size:11px;color:#7A6C5F;text-align:center;">
-        Cảm ơn bạn đã đồng hành cùng nghề mành cọ truyền thống Đồng Thịnh, Thái Nguyên.
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  return renderEmailShell({
+    badge: "Phiếu Lệnh Xưởng Nghệ Nhân",
+    headerBg: "#2B3A2A",
+    bodyHtml,
+    footerText: "Cô chú chỉ cần bấm nút đỏ ở trên để xem bản rập to và xác nhận nhận làm, không cần mật khẩu.",
+  });
 }
 
 async function dispatchViaSmtp(params: {
@@ -292,13 +398,25 @@ export class NotificationService {
       workshopName: params.preferredWorkshopName,
       appUrl,
     });
+    const adminHtml = buildAdminOrderAlertHtml({
+      orderCode: params.orderCode,
+      customerName: params.customerName,
+      customerPhone: params.customerPhone,
+      itemsCount: params.itemsCount,
+      fulfillmentLabel: params.fulfillmentType,
+      addressSummary: params.addressSummary,
+      workshopName: params.preferredWorkshopName,
+      estimatedCraftPrice: params.estimatedCraftPrice,
+      adminUrl: `${appUrl}${process.env.ADMIN_PORTAL_PATH || "/quan-ly-noi-bo"}/don-hang`,
+    });
 
     const adminLog = await this.sendAndLogEmail({
       orderId: params.orderId,
       channel: "EMAIL_ADMIN",
       recipient,
-      subject: `[Đơn Mới #${params.orderCode}] Mành Cọ Đồng Thịnh — ${params.customerName}`,
+      subject: `[ĐIỀU PHỐI #${params.orderCode}] Đơn mới từ ${params.customerName}`,
       textBody: adminText,
+      htmlBody: adminHtml,
       extraPayload: { orderCode: params.orderCode },
     });
 
@@ -310,12 +428,19 @@ export class NotificationService {
         `Giá tham khảo theo bảng giá xưởng: ${new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice)}đ.`,
         `Ban quản lý Đồng Thịnh sẽ điều phối Phiếu Lệnh & Magic Link xác nhận trong ít phút.`,
       ].join("\n");
+      const wsHtml = buildWorkshopOrderHtml({
+        orderCode: params.orderCode,
+        workshopName: params.preferredWorkshopName || "Xưởng Nghệ Nhân",
+        estimatedCraftPrice: params.estimatedCraftPrice,
+        isPreAlert: true,
+      });
       await this.sendAndLogEmail({
         orderId: params.orderId,
         channel: "EMAIL_WORKSHOP",
         recipient: params.preferredWorkshopEmail,
         subject: `[Khách chọn xưởng] Đơn #${params.orderCode} — ${params.customerName}`,
         textBody: wsText,
+        htmlBody: wsHtml,
         extraPayload: { orderCode: params.orderCode },
       });
     }
