@@ -164,7 +164,8 @@ def _clean_pg_url() -> str | None:
     db_url = os.getenv("DATABASE_URL", "").strip()
     if not db_url:
         return None
-    return re.sub(r"[?&]schema=[^&]*", "", db_url).rstrip("?&")
+    cleaned = re.sub(r"[?&](schema|pgbouncer|connection_limit)=[^&]*", "", db_url)
+    return cleaned.rstrip("?&")
 
 
 def _ensure_ai_tables_and_seed() -> None:
@@ -223,7 +224,7 @@ def _ensure_ai_tables_and_seed() -> None:
                             ON CONFLICT (slug) DO NOTHING;
                             """,
                             (
-                                f"ai-{uuid.uuid4().hex[:16]}",
+                                str(uuid.uuid4()),
                                 ex["slug"],
                                 ex["category"],
                                 ex["title"],
@@ -280,11 +281,11 @@ def _log_ai_generation(task_type: str, prompt_text: str, output_json: dict[str, 
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO ai_generation_logs (id, task_type, prompt_text, output_json, model_used, created_at)
-                    VALUES (%s, %s, %s, %s::jsonb, %s, NOW());
+                    INSERT INTO ai_generation_logs (id, task_type, prompt_text, used_example_ids, output_json, model_used, created_at)
+                    VALUES (%s, %s, %s, '[]'::jsonb, %s::jsonb, %s, NOW());
                     """,
                     (
-                        f"ailog-{uuid.uuid4().hex[:16]}",
+                        str(uuid.uuid4()),
                         task_type,
                         prompt_text[:500],
                         json.dumps(output_json, ensure_ascii=False),
