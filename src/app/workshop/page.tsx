@@ -843,6 +843,12 @@ export default function WorkshopBookingPage() {
                       loading="eager"
                       decoding="async"
                       className="aspect-[16/9] w-full object-cover"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.src.includes("/images/heritage/lang-bang-dinh-hoa-aerial.jpg")) {
+                          target.src = "/images/heritage/lang-bang-dinh-hoa-aerial.jpg";
+                        }
+                      }}
                     />
                     <div className="space-y-3 p-5">
                       <span className="inline-flex items-center gap-1 rounded-full bg-linen px-3 py-1 text-[11px] font-semibold text-ink-earth">
