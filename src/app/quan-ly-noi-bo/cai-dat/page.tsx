@@ -95,7 +95,7 @@ export default function PrivateAdminSettingsPage() {
           smtpHost: "smtp.gmail.com",
           smtpPort: 587,
           adminNotifyEmail: adminNotifyEmail.trim(),
-          smtpUser: smtpUser.trim(),
+          smtpUser: smtpUser.trim() || "manhcodongthinh@gmail.com",
           smtpPass: smtpPass.trim(),
         },
       }),
@@ -169,12 +169,12 @@ export default function PrivateAdminSettingsPage() {
             className="space-y-3 rounded-2xl border border-ink-wood/15 bg-paper p-6 text-xs"
           >
             <h2 className="flex items-center gap-1.5 font-display text-lg font-bold text-ink-wood">
-              <Mail className="h-4 w-4 text-seal-red" /> Cấu Hình Gửi Gmail Đơn Hàng
+              <Mail className="h-4 w-4 text-seal-red" /> Gửi Gmail Tự Động 24/7
             </h2>
             <p className="text-[11px] leading-relaxed text-ink-earth">
-              Khi có đơn mới, hệ thống tự gửi mail tới <strong>Gmail Admin</strong>,{" "}
-              <strong>Gmail Xưởng được chọn/điều phối</strong> (kèm Magic Link) và{" "}
-              <strong>Email Khách</strong> (nếu có).
+              Khi có đơn mới, hệ thống tự động gửi hoá đơn tới <strong>Gmail nhận thông báo</strong>,{" "}
+              <strong>Xưởng</strong> và <strong>Khách hàng</strong>. Tài khoản gửi mặc định:{" "}
+              <span className="font-semibold text-ink-wood">{smtpUser || "manhcodongthinh@gmail.com"}</span>.
             </p>
             <label className="flex items-center gap-2 font-bold text-ink-wood">
               <input
@@ -183,42 +183,50 @@ export default function PrivateAdminSettingsPage() {
                 onChange={(e) => setGmailEnabled(e.target.checked)}
                 className="accent-seal-red"
               />
-              Bật gửi Gmail thực tế qua SMTP
+              Bật gửi Gmail tự động 24/7
             </label>
             <label className="block font-semibold">
-              Gmail Admin nhận thông báo đơn mới
+              Gmail nhận thông báo đơn mới
               <input
                 type="email"
+                required
                 value={adminNotifyEmail}
                 onChange={(e) => setAdminNotifyEmail(e.target.value)}
-                placeholder="quanly@gmail.com"
+                placeholder="manhcodongthinh@gmail.com"
                 className="mt-1 w-full rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2"
               />
             </label>
-            <label className="block font-semibold">
-              Gmail gửi đi (SMTP User)
-              <input
-                type="email"
-                value={smtpUser}
-                onChange={(e) => setSmtpUser(e.target.value)}
-                placeholder="langnghedongthinh@gmail.com"
-                className="mt-1 w-full rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2"
-              />
-            </label>
-            <label className="block font-semibold">
-              Mật khẩu ứng dụng Gmail (App Password 16 ký tự)
-              <input
-                type="password"
-                value={smtpPass}
-                onChange={(e) => setSmtpPass(e.target.value)}
-                placeholder={
-                  hasSavedPass
-                    ? "Đã lưu mật khẩu (bỏ trống nếu giữ nguyên)"
-                    : "xxxx xxxx xxxx xxxx"
-                }
-                className="mt-1 w-full rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2"
-              />
-            </label>
+            <details className="rounded-xl border border-ink-wood/15 bg-linen/30 px-3 py-2">
+              <summary className="cursor-pointer font-semibold text-ink-wood">
+                Cài đặt tài khoản gửi & Mật khẩu ứng dụng (App Password)
+              </summary>
+              <div className="mt-3 space-y-2.5">
+                <label className="block font-semibold">
+                  Gmail gửi đi (mặc định)
+                  <input
+                    type="email"
+                    value={smtpUser}
+                    onChange={(e) => setSmtpUser(e.target.value)}
+                    placeholder="manhcodongthinh@gmail.com"
+                    className="mt-1 w-full rounded-xl border border-ink-wood/20 bg-paper px-3 py-2"
+                  />
+                </label>
+                <label className="block font-semibold">
+                  Mật khẩu ứng dụng Gmail (16 ký tự từ myaccount.google.com/apppasswords)
+                  <input
+                    type="password"
+                    value={smtpPass}
+                    onChange={(e) => setSmtpPass(e.target.value)}
+                    placeholder={
+                      hasSavedPass
+                        ? "Đã lưu mật khẩu (bỏ trống nếu giữ nguyên)"
+                        : "xxxx xxxx xxxx xxxx"
+                    }
+                    className="mt-1 w-full rounded-xl border border-ink-wood/20 bg-paper px-3 py-2"
+                  />
+                </label>
+              </div>
+            </details>
             <button
               type="submit"
               className="w-full rounded-full bg-seal-red py-2.5 font-bold text-paper hover:bg-ink-wood"
