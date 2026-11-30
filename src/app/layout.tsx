@@ -1,48 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Lora,
-  Noto_Serif,
-  Playfair_Display,
-  Be_Vietnam_Pro,
-  Dancing_Script,
-  Charm,
-} from "next/font/google";
 import "./globals.css";
-
-const lora = Lora({
-  subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
-  variable: "--font-lora",
-});
-
-const notoSerif = Noto_Serif({
-  subsets: ["latin", "vietnamese"],
-  variable: "--font-noto-serif",
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin", "vietnamese"],
-  weight: ["600", "700"],
-  variable: "--font-playfair",
-});
-
-const beVietnam = Be_Vietnam_Pro({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-be-vietnam",
-});
-
-const dancing = Dancing_Script({
-  subsets: ["latin", "vietnamese"],
-  weight: ["600", "700"],
-  variable: "--font-dancing",
-});
-
-const charm = Charm({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "700"],
-  variable: "--font-charm",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://manhcodongthinh.vn"),
@@ -103,10 +60,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="vi"
-      className={`${lora.variable} ${notoSerif.variable} ${playfair.variable} ${beVietnam.variable} ${dancing.variable} ${charm.variable}`}
-    >
+    <html lang="vi">
       <body className="min-h-screen bg-paper text-ink-wood font-sans antialiased selection:bg-palm-gold/50 selection:text-ink-wood">
         {children}
       </body>
