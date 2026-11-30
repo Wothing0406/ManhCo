@@ -1,0 +1,71 @@
+import { prisma } from "@/server/lib/prisma";
+import { ORIGIN_HUB_DEFAULT, haversineKm } from "@/lib/vn-locations";
+
+export interface ShippingEstimateResult {
+  distanceKm: number;
+  distanceSource: "OSRM" | "HAVERSINE_FALLBACK";
+  shippingTier: "STANDARD_PARCEL" | "BULKY_LONG";
+  shippingNote: string;
+  originName: string;
+}
+
+export class ShippingService {
+  static async estimate(params: {
+    widthCm: number;
+    heightCm: number;
+    lat: number;
+    lng: number;
+  }): Promise<ShippingEstimateResult> {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: "origin_hub" },
+    });
+    const hub = (setting?.valueJson as {
+      name?: string;
+      lat?: number;
+      lng?: number;
+    } | null) ?? ORIGIN_HUB_DEFAULT;
+
+    const originLat = hub.lat ?? ORIGIN_HUB_DEFAULT.lat;
+    const originLng = hub.lng ?? ORIGIN_HUB_DEFAULT.lng;
+    const originName = hub.name ?? ORIGIN_HUB_DEFAULT.name;
+
+    let distanceKm = haversineKm(originLat, originLng, params.lat, params.lng);
+    let distanceSource: "OSRM" | "HAVERSINE_FALLBACK" = "HAVERSINE_FALLBACK";
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2200);
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${params.lng},${params.lat}?overview=false`;
+      const resp = await fetch(osrmUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const json = (await resp.json()) as {
+          routes?: { distance: number }[];
+        };
+        const meters = json.routes?.[0]?.distance;
+        if (typeof meters === "number" && meters > 0) {
+          distanceKm = Math.round((meters / 1000) * 10) / 10;
+          distanceSource = "OSRM";
+        }
+      }
+    } catch {
+      // Offline / Docker thi fallback uses Haversine automatically
+    }
+
+    const longestSide = Math.max(params.widthCm, params.heightCm);
+    const shippingTier =
+      longestSide >= 100 ? "BULKY_LONG" : "STANDARD_PARCEL";
+    const shippingNote =
+      shippingTier === "BULKY_LONG"
+        ? `Khổ dài ${longestSide}cm (cần ống bảo vệ cồng kềnh). Phí ĐVVC xác nhận sau khi chốt đơn với xưởng.`
+        : `Đóng gói cuộn ống giấy chuẩn. Phí ĐVVC xác nhận sau khi chốt đơn với xưởng.`;
+
+    return {
+      distanceKm,
+      distanceSource,
+      shippingTier,
+      shippingNote,
+      originName,
+    };
+  }
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <!-- Main jointed bamboo culm -->
+  <g stroke="#2D1F16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M132 294 L144 218 M145 212 L156 138 M157 132 L166 58 M167 52 L172 20" stroke-width="7"/>
+    <!-- Bamboo joints -->
+    <path d="M137 215 L153 217 M148 135 L165 137 M159 55 L174 57" stroke-width="4.5"/>
+    <!-- Side twigs -->
+    <path d="M149 170 C176 146, 204 132, 238 118" stroke-width="3"/>
+    <path d="M159 110 C130 92, 102 82, 74 74" stroke-width="2.6"/>
+  </g>
+  <!-- Ink-brush bamboo leaves -->
+  <g fill="#2D1F16">
+    <path d="M198 132 C226 112, 256 108, 286 112 C258 128, 226 136, 198 132 Z"/>
+    <path d="M192 138 C222 140, 254 150, 276 170 C244 162, 214 152, 192 138 Z"/>
+    <path d="M178 144 C196 168, 208 196, 208 224 C188 198, 180 172, 178 144 Z"/>
+    <path d="M114 88 C86 68, 56 62, 28 66 C56 80, 86 90, 114 88 Z"/>
+    <path d="M108 92 C82 96, 56 108, 36 128 C64 118, 90 108, 108 92 Z"/>
+    <path d="M166 56 C192 40, 220 34, 248 38 C220 50, 194 58, 166 56 Z"/>
+  </g>
+</svg>

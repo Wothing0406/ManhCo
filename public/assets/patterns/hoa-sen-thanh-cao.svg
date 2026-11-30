@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <g stroke="#2D1F16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Center upright petal -->
+    <path d="M160 44 C186 82, 194 128, 160 174 C126 128, 134 82, 160 44 Z"/>
+    <!-- Inner flanking petals -->
+    <path d="M156 172 C122 142, 104 98, 114 64 C138 78, 152 118, 156 172 Z"/>
+    <path d="M164 172 C198 142, 216 98, 206 64 C182 78, 168 118, 164 172 Z"/>
+    <!-- Outer sweeping petals -->
+    <path d="M150 180 C100 166, 62 128, 56 88 C94 94, 126 126, 150 180 Z"/>
+    <path d="M170 180 C220 166, 258 128, 264 88 C226 94, 194 126, 170 180 Z"/>
+    <!-- Lower calyx petals -->
+    <path d="M144 186 C100 194, 58 178, 36 150 C76 146, 116 158, 144 186 Z"/>
+    <path d="M176 186 C220 194, 262 178, 284 150 C244 146, 204 158, 176 186 Z"/>
+    <!-- Lotus stem & water ripples -->
+    <path d="M160 186 L160 280"/>
+    <path d="M74 226 C116 244, 204 244, 246 226" stroke-width="2.5"/>
+    <path d="M98 258 C134 268, 186 268, 222 258" stroke-width="2"/>
+  </g>
+</svg>

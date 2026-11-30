@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.agents
+.claude
+docs
+tasks
+quychethi
+tests
+__pycache__
+public/uploads

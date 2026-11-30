@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="48" viewBox="0 0 240 48">
+  <!-- Procedural fallback base palm-slat tile matching image_89d1fc.jpg colors -->
+  <rect width="240" height="12" y="0" fill="#7C8456"/>
+  <rect width="240" height="1" y="11" fill="#4A5130" opacity="0.55"/>
+  <rect width="240" height="12" y="12" fill="#899160"/>
+  <rect width="240" height="1" y="23" fill="#4A5130" opacity="0.55"/>
+  <rect width="240" height="12" y="24" fill="#9AA16D"/>
+  <rect width="240" height="1" y="35" fill="#4A5130" opacity="0.55"/>
+  <rect width="240" height="12" y="36" fill="#7C8456"/>
+  <rect width="240" height="1" y="47" fill="#4A5130" opacity="0.55"/>
+  <!-- Natural longitudinal palm petiole grain streaks -->
+  <path d="M0 4H240M0 17H240M0 29H240M0 41H240" stroke="#A8B07B" stroke-width="0.8" opacity="0.35" stroke-dasharray="14 6 24 9"/>
+  <path d="M0 8H240M0 20H240M0 32H240M0 44H240" stroke="#5E653E" stroke-width="0.7" opacity="0.3" stroke-dasharray="18 10"/>
+</svg>

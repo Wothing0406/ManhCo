@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "name": "mockup-device-3d",
+  "owner": "nexu-io",
+  "repo": "open-design",
+  "path": "plugins/_official/examples/mockup-device-3d",
+  "branch": "main",
+  "sha": "65e1d24681aa48a72120346d107562e9da366e7c",
+  "source": "manual"
+}

@@ -1,0 +1,326 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(uuid()) @db.Uuid
+  email         String           @unique @db.VarChar(255)
+  passwordHash  String           @map("password_hash")
+  fullName      String           @map("full_name") @db.VarChar(255)
+  role          String           @default("ADMIN") @db.VarChar(32)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  blockedItems  BlockedContact[]
+
+  @@map("users")
+}
+
+model SystemSetting {
+  key       String   @id @db.VarChar(128)
+  valueJson Json     @map("value_json")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("system_settings")
+}
+
+model Workshop {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  slug                 String                 @unique @db.VarChar(160)
+  name                 String                 @db.VarChar(255)
+  artisanName          String                 @map("artisan_name") @db.VarChar(255)
+  phone                String                 @db.VarChar(32)
+  zaloPhone            String                 @map("zalo_phone") @db.VarChar(32)
+  commune              String                 @db.VarChar(255)
+  district             String                 @db.VarChar(160)
+  province             String                 @default("Thái Nguyên") @db.VarChar(160)
+  lat                  Float
+  lng                  Float
+  craftYears           Int                    @map("craft_years")
+  bio                  String
+  avatarUrl            String?                @map("avatar_url")
+  craftVideoUrl        String?                @map("craft_video_url")
+  specialtyTags        Json                   @map("specialty_tags")
+  maxWidthCm           Int                    @default(200) @map("max_width_cm")
+  maxHeightCm          Int                    @default(250) @map("max_height_cm")
+  supportsStencil      Boolean                @default(true) @map("supports_stencil")
+  capabilitiesJson     Json                   @map("capabilities_json")
+  avgLeadDays          Int                    @default(5) @map("avg_lead_days")
+  ratingAvg            Decimal                @default(0.00) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount          Int                    @default(0) @map("rating_count")
+  completedOrdersCount Int                    @default(0) @map("completed_orders_count")
+  status               String                 @default("ACTIVE") @db.VarChar(32)
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  preferredOrders      Order[]                @relation("PreferredWorkshop")
+  assignedOrders       Order[]                @relation("AssignedWorkshop")
+  reviews              WorkshopReview[]
+  visitRequests        WorkshopVisitRequest[]
+
+  @@index([status, ratingAvg(sort: Desc), completedOrdersCount(sort: Desc)])
+  @@index([district])
+  @@map("workshops")
+}
+
+model Material {
+  id             String  @id @default(uuid()) @db.Uuid
+  type           String  @db.VarChar(32)
+  code           String  @unique @db.VarChar(64)
+  name           String  @db.VarChar(255)
+  specsJson      Json    @map("specs_json")
+  referencePrice Int     @map("reference_price")
+  isActive       Boolean @default(true) @map("is_active")
+  sortOrder      Int     @default(0) @map("sort_order")
+
+  @@index([type, isActive, sortOrder])
+  @@map("materials")
+}
+
+model Design {
+  id                   String      @id @default(uuid()) @db.Uuid
+  guestSessionId       String      @map("guest_session_id") @db.VarChar(128)
+  sizeCode             String      @map("size_code") @db.VarChar(32)
+  widthCm              Int         @map("width_cm")
+  heightCm             Int         @map("height_cm")
+  slatCount            Int         @map("slat_count")
+  stitchCols           Int         @map("stitch_cols")
+  hasStencil           Boolean     @default(false) @map("has_stencil")
+  canvasStateJson      Json        @map("canvas_state_json")
+  slatRleJson          Json        @map("slat_rle_json")
+  proceduralPreviewUrl String      @map("procedural_preview_url")
+  cameraMockupUrl      String?     @map("camera_mockup_url")
+  estimatedCraftPrice  Int         @map("estimated_craft_price")
+  createdAt            DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  cartItems            CartItem[]
+  orderItems           OrderItem[]
+
+  @@index([guestSessionId, createdAt(sort: Desc)])
+  @@map("designs")
+}
+
+model CartItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  guestSessionId String   @map("guest_session_id") @db.VarChar(128)
+  designId       String   @map("design_id") @db.Uuid
+  quantity       Int      @default(1)
+  itemNote       String?  @map("item_note")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  design         Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+
+  @@index([guestSessionId, createdAt(sort: Desc)])
+  @@map("cart_items")
+}
+
+model Order {
+  id                    String            @id @default(uuid()) @db.Uuid
+  orderCode             String            @unique @map("order_code") @db.VarChar(32)
+  idempotencyKey        String            @unique @map("idempotency_key") @db.Uuid
+  guestSessionId        String?           @map("guest_session_id") @db.VarChar(128)
+  ipHash                String?           @map("ip_hash") @db.VarChar(128)
+  preferredWorkshopId   String?           @map("preferred_workshop_id") @db.Uuid
+  assignedWorkshopId    String?           @map("assigned_workshop_id") @db.Uuid
+  fulfillmentType       String            @map("fulfillment_type") @db.VarChar(64)
+  workshopVisitDate     DateTime?         @map("workshop_visit_date") @db.Date
+  workshopGroupSize     Int?              @map("workshop_group_size")
+  customerName          String            @map("customer_name") @db.VarChar(255)
+  customerPhone         String            @map("customer_phone") @db.VarChar(32)
+  customerZalo          String            @map("customer_zalo") @db.VarChar(32)
+  customerEmail         String?           @map("customer_email") @db.VarChar(255)
+  shippingProvince      String?           @map("shipping_province") @db.VarChar(160)
+  shippingDistrict      String?           @map("shipping_district") @db.VarChar(160)
+  shippingWard          String?           @map("shipping_ward") @db.VarChar(160)
+  shippingAddressDetail String?           @map("shipping_address_detail")
+  shippingLat           Float?            @map("shipping_lat")
+  shippingLng           Float?            @map("shipping_lng")
+  distanceKm            Decimal?          @map("distance_km") @db.Decimal(8, 2)
+  distanceSource        String            @default("NONE") @map("distance_source") @db.VarChar(32)
+  shippingTier          String            @default("PICKUP") @map("shipping_tier") @db.VarChar(32)
+  shippingProvider      String?           @map("shipping_provider") @db.VarChar(160)
+  estimatedCraftPrice   Int               @map("estimated_craft_price")
+  estimatedShippingFee  Int?              @map("estimated_shipping_fee")
+  workshopQuotedPrice   Int?              @map("workshop_quoted_price")
+  platformFee           Int?              @map("platform_fee")
+  workshopLeadDays      Int?              @map("workshop_lead_days")
+  finalCraftPrice       Int?              @map("final_craft_price")
+  finalShippingFee      Int?              @map("final_shipping_fee")
+  customerNote          String?           @map("customer_note")
+  status                String            @default("QUOTE_REQUESTED") @db.VarChar(64)
+  productionSheetUrl    String?           @map("production_sheet_url")
+  artisanMagicTokenHash String?           @unique @map("artisan_magic_token_hash") @db.VarChar(128)
+  magicTokenExpiresAt   DateTime?         @map("magic_token_expires_at") @db.Timestamptz(6)
+  trackingCode          String?           @map("tracking_code") @db.VarChar(128)
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  preferredWorkshop     Workshop?         @relation("PreferredWorkshop", fields: [preferredWorkshopId], references: [id], onDelete: SetNull)
+  assignedWorkshop      Workshop?         @relation("AssignedWorkshop", fields: [assignedWorkshopId], references: [id], onDelete: SetNull)
+  items                 OrderItem[]
+  events                OrderEvent[]
+  digitalPassports      DigitalPassport[]
+  review                WorkshopReview?
+  notificationLogs      NotificationLog[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([assignedWorkshopId, status])
+  @@index([customerPhone, orderCode])
+  @@index([customerPhone, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String           @id @default(uuid()) @db.Uuid
+  orderId            String           @map("order_id") @db.Uuid
+  designId           String           @map("design_id") @db.Uuid
+  quantity           Int              @default(1)
+  unitEstimatedPrice Int              @map("unit_estimated_price")
+  unitFinalPrice     Int?             @map("unit_final_price")
+  itemNote           String?          @map("item_note")
+  order              Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  design             Design           @relation(fields: [designId], references: [id], onDelete: Restrict)
+  digitalPassport    DigitalPassport?
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  orderId    String   @map("order_id") @db.Uuid
+  fromStatus String?  @map("from_status") @db.VarChar(64)
+  toStatus   String   @map("to_status") @db.VarChar(64)
+  actorType  String   @map("actor_type") @db.VarChar(32)
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt(sort: Asc)])
+  @@map("order_events")
+}
+
+model DigitalPassport {
+  id                 String    @id @default(uuid()) @db.Uuid
+  orderId            String    @map("order_id") @db.Uuid
+  orderItemId        String    @unique @map("order_item_id") @db.Uuid
+  passportCode       String    @unique @map("passport_code") @db.VarChar(64)
+  qrUrl              String    @map("qr_url")
+  finishedPhotosJson Json      @map("finished_photos_json")
+  craftVideoUrl      String?   @map("craft_video_url")
+  preservationGuide  String    @map("preservation_guide")
+  artisanStoryNote   String?   @map("artisan_story_note")
+  publishedAt        DateTime  @default(now()) @map("published_at") @db.Timestamptz(6)
+  order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem          OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@map("digital_passports")
+}
+
+model WorkshopReview {
+  id           String   @id @default(uuid()) @db.Uuid
+  orderId      String?  @unique @map("order_id") @db.Uuid
+  workshopId   String   @map("workshop_id") @db.Uuid
+  customerName String   @map("customer_name") @db.VarChar(255)
+  rating       Int
+  comment      String
+  photoUrl     String?  @map("photo_url")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order        Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  workshop     Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@index([workshopId, createdAt(sort: Desc)])
+  @@map("workshop_reviews")
+}
+
+model WorkshopVisitRequest {
+  id            String    @id @default(uuid()) @db.Uuid
+  workshopId    String?   @map("workshop_id") @db.Uuid
+  visitorName   String    @map("visitor_name") @db.VarChar(255)
+  visitorPhone  String    @map("visitor_phone") @db.VarChar(32)
+  groupSize     Int       @default(2) @map("group_size")
+  preferredDate DateTime  @map("preferred_date") @db.Date
+  note          String?
+  status        String    @default("PENDING") @db.VarChar(32)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  workshop      Workshop? @relation(fields: [workshopId], references: [id], onDelete: SetNull)
+
+  @@map("workshop_visit_requests")
+}
+
+model NotificationLog {
+  id          String    @id @default(uuid()) @db.Uuid
+  orderId     String    @map("order_id") @db.Uuid
+  channel     String    @db.VarChar(32)
+  recipient   String    @db.VarChar(255)
+  payloadJson Json      @map("payload_json")
+  status      String    @default("PENDING") @db.VarChar(32)
+  attempts    Int       @default(0)
+  lastError   String?   @map("last_error")
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([orderId])
+  @@map("notification_logs")
+}
+
+model RateLimitBucket {
+  key           String   @id @db.VarChar(255)
+  hits          Int      @default(1)
+  windowResetAt DateTime @map("window_reset_at") @db.Timestamptz(6)
+
+  @@index([windowResetAt])
+  @@map("rate_limit_buckets")
+}
+
+model BlockedContact {
+  id        String   @id @default(uuid()) @db.Uuid
+  type      String   @db.VarChar(32)
+  value     String   @unique @db.VarChar(255)
+  reason    String
+  blockedBy String   @map("blocked_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  admin     User     @relation(fields: [blockedBy], references: [id], onDelete: Restrict)
+
+  @@index([type, value])
+  @@map("blocked_contacts")
+}
+
+model AiTrainingExample {
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @unique @db.VarChar(128)
+  category        String   @db.VarChar(48)
+  title           String   @db.VarChar(255)
+  userPrompt      String   @map("user_prompt")
+  idealOutputJson Json     @map("ideal_output_json")
+  culturalNotes   String?  @map("cultural_notes")
+  qualityScore    Int      @default(5) @map("quality_score")
+  positiveVotes   Int      @default(1) @map("positive_votes")
+  negativeVotes   Int      @default(0) @map("negative_votes")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([category, isActive, qualityScore(sort: Desc)])
+  @@map("ai_training_examples")
+}
+
+model AiGenerationLog {
+  id              String   @id @default(uuid()) @db.Uuid
+  guestSessionId  String?  @map("guest_session_id") @db.VarChar(128)
+  taskType        String   @map("task_type") @db.VarChar(48)
+  promptText      String   @map("prompt_text")
+  modelUsed       String   @map("model_used") @db.VarChar(64)
+  usedExampleIds  Json     @map("used_example_ids")
+  outputJson      Json     @map("output_json")
+  feedbackScore   Int?     @map("feedback_score")
+  appliedToStudio Boolean  @default(false) @map("applied_to_studio")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([taskType, createdAt(sort: Desc)])
+  @@map("ai_generation_logs")
+}

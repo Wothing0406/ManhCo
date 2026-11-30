@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" fill="none">
+  <g stroke="#2D1F16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Traditional Vietnamese auspicious scroll cloud + key-fret border -->
+    <path d="M22 126 C22 102, 46 88, 70 96 C78 66, 114 52, 144 68 C162 38, 210 38, 226 70 C256 64, 284 84, 286 112 C298 118, 302 136, 286 144 L38 144 C24 144, 18 134, 22 126 Z"/>
+    <path d="M68 128 C68 112, 86 104, 100 112 C110 92, 142 92, 152 112 C170 96, 202 102, 208 128" stroke-width="2.2"/>
+    <path d="M144 68 C154 78, 150 94, 134 94 C122 94, 120 82, 130 78" stroke-width="2.2"/>
+    <path d="M226 70 C216 80, 222 96, 238 94 C248 92, 248 80, 238 78" stroke-width="2.2"/>
+  </g>
+</svg>

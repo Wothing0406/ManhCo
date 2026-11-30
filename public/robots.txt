@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /quan-ly-noi-bo/
+Disallow: /admin/
+Disallow: /api/admin/
+Allow: /
