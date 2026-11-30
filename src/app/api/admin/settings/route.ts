@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/server/lib/prisma";
 import { ok, fail } from "@/server/lib/api-response";
 import { requireAdmin } from "@/server/lib/auth";
-import { buildOrderInvoiceHtml } from "@/server/services/notification.service";
+import { buildOrderInvoiceHtml, NotificationService } from "@/server/services/notification.service";
 
 export async function GET(req: NextRequest) {
   const admin = await requireAdmin(req);
@@ -84,9 +84,6 @@ export async function POST(req: NextRequest) {
     return fail("VALIDATION_ERROR", "Nhập địa chỉ Gmail nhận thư thử nghiệm.", 400);
   }
 
-  const row = await prisma.systemSetting.findUnique({ where: { key: "gmail_notify" } });
-  const cfg = (row?.valueJson as Record<string, unknown> | null) || {};
-  const pyUrl = (process.env.PYTHON_BACKEND_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://manhco-dongthinh.vercel.app";
   const sampleHtml = buildOrderInvoiceHtml({
     orderCode: "MC-MAU-2026",
@@ -100,31 +97,16 @@ export async function POST(req: NextRequest) {
     trackUrl: `${appUrl}/track`,
   });
 
-  try {
-    const r = await fetch(`${pyUrl}/api/notifications/send-email`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Internal-Key": process.env.INTERNAL_API_KEY || "",
-      },
-      body: JSON.stringify({
-        to,
-        subject: "[Mành Cọ Đồng Thịnh] Hoá đơn mẫu #MC-MAU-2026",
-        textBody:
-          "Hệ thống Mành Cọ Phygital Đồng Thịnh đã kết nối gửi Gmail thành công. Mã đơn mẫu: #MC-MAU-2026 | Giá tham khảo: 780.000 đ.",
-        htmlBody: sampleHtml,
-        smtpHost: String(cfg.smtpHost || process.env.SMTP_HOST || "smtp.gmail.com"),
-        smtpPort: Number(cfg.smtpPort || process.env.SMTP_PORT || 587),
-        smtpUser: String(cfg.smtpUser || process.env.SMTP_USER || ""),
-        smtpPass: String(cfg.smtpPass || process.env.SMTP_PASS || ""),
-      }),
-    });
-    const j = (await r.json()) as { success?: boolean; error?: { message?: string } };
-    if (!j.success) {
-      return fail("SMTP_FAILED", j.error?.message || "Gửi Gmail thất bại.", 400);
-    }
-    return ok({ sentTo: to });
-  } catch {
-    return fail("BACKEND_UNREACHABLE", "Không gọi được dịch vụ Python SMTP.", 502);
+  const sent = await NotificationService.sendTestEmail({
+    to,
+    subject: "[Mành Cọ Đồng Thịnh] Hoá đơn mẫu #MC-MAU-2026",
+    textBody:
+      "Hệ thống Mành Cọ Phygital Đồng Thịnh đã kết nối gửi Gmail thành công. Mã đơn mẫu: #MC-MAU-2026 | Giá tham khảo: 780.000 đ.",
+    htmlBody: sampleHtml,
+  });
+
+  if (!sent.ok) {
+    return fail("SMTP_FAILED", sent.error || "Gửi Gmail thất bại.", 400);
   }
+  return ok({ sentTo: to });
 }

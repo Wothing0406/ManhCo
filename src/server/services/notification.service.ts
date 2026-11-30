@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { prisma } from "@/server/lib/prisma";
 
 interface SmtpRuntimeConfig {
@@ -146,46 +147,44 @@ export function buildOrderInvoiceHtml(params: {
 </html>`;
 }
 
-async function dispatchViaPythonSmtp(params: {
+async function dispatchViaSmtp(params: {
   to: string;
   subject: string;
   textBody: string;
   htmlBody?: string;
   cfg: SmtpRuntimeConfig;
+  forceEnable?: boolean;
 }): Promise<{ ok: boolean; error?: string }> {
-  if (!params.cfg.enabled || !params.cfg.smtpUser || !params.cfg.smtpPass) {
+  if ((!params.forceEnable && !params.cfg.enabled) || !params.cfg.smtpUser || !params.cfg.smtpPass) {
     return { ok: false, error: "OUTBOX_ONLY" };
   }
-  const pyUrl = (process.env.PYTHON_BACKEND_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(`${pyUrl}/api/notifications/send-email`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Internal-Key": process.env.INTERNAL_API_KEY || "",
+    const transporter = nodemailer.createTransport({
+      host: params.cfg.smtpHost || "smtp.gmail.com",
+      port: params.cfg.smtpPort || 587,
+      secure: params.cfg.smtpPort === 465,
+      auth: {
+        user: params.cfg.smtpUser,
+        pass: params.cfg.smtpPass,
       },
-      signal: controller.signal,
-      body: JSON.stringify({
-        to: params.to,
-        subject: params.subject,
-        textBody: params.textBody,
-        htmlBody: params.htmlBody,
-        smtpHost: params.cfg.smtpHost,
-        smtpPort: params.cfg.smtpPort,
-        smtpUser: params.cfg.smtpUser,
-        smtpPass: params.cfg.smtpPass,
-      }),
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
-    clearTimeout(timer);
-    const json = (await res.json()) as { success?: boolean; error?: { message?: string } };
-    if (res.ok && json.success) return { ok: true };
-    return { ok: false, error: json.error?.message || `HTTP_${res.status}` };
+
+    await transporter.sendMail({
+      from: `Mành Cọ Đồng Thịnh <${params.cfg.smtpUser}>`,
+      to: params.to,
+      subject: params.subject,
+      text: params.textBody,
+      ...(params.htmlBody ? { html: params.htmlBody } : {}),
+    });
+
+    return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "PYTHON_SMTP_UNREACHABLE",
+      error: err instanceof Error ? err.message : "SMTP_SEND_FAILED",
     };
   }
 }
@@ -215,6 +214,23 @@ export class NotificationService {
       .join("\n");
   }
 
+  static async sendTestEmail(params: {
+    to: string;
+    subject: string;
+    textBody: string;
+    htmlBody?: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    const cfg = await resolveSmtpConfig();
+    return dispatchViaSmtp({
+      to: params.to,
+      subject: params.subject,
+      textBody: params.textBody,
+      htmlBody: params.htmlBody,
+      cfg,
+      forceEnable: true,
+    });
+  }
+
   static async sendAndLogEmail(params: {
     orderId: string;
     channel: "EMAIL_ADMIN" | "EMAIL_WORKSHOP" | "EMAIL_CUSTOMER";
@@ -225,7 +241,7 @@ export class NotificationService {
     extraPayload?: Record<string, unknown>;
   }) {
     const cfg = await resolveSmtpConfig();
-    const sent = await dispatchViaPythonSmtp({
+    const sent = await dispatchViaSmtp({
       to: params.recipient,
       subject: params.subject,
       textBody: params.textBody,
