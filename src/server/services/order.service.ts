@@ -299,6 +299,58 @@ export class OrderService {
       return order;
     });
 
+    const primaryDesign = await prisma.design
+      .findUnique({ where: { id: orderLines[0].designId } })
+      .catch(() => null);
+
+    let adminPngAttachment: { filename: string; content: Buffer; contentType: string; cid: string } | null = null;
+    let techniqueText = "Dệt nan thảo mộc truyền thống";
+    if (primaryDesign) {
+      techniqueText = primaryDesign.hasStencil
+        ? "Dệt phối màu nan + Vẽ tay/In hình"
+        : "Dệt phối màu nan thảo mộc";
+      try {
+        const { ProductionSheetService } = await import("@/server/services/production-sheet.service");
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://manhco-dongthinh.vercel.app";
+        const cState = (primaryDesign.canvasStateJson || {}) as {
+          attachments?: string[];
+          textLayers?: { text?: string }[];
+        };
+        const slatRuns = Array.isArray(primaryDesign.slatRleJson)
+          ? (primaryDesign.slatRleJson as unknown as import("@/lib/domain").SlatRun[])
+          : [];
+        const pngBuf = await ProductionSheetService.renderZaloSheetPngBuffer({
+          orderCode: created.orderCode,
+          workshopName: preferredWorkshopMeta?.name || "Chờ Admin điều phối",
+          artisanName: "Nghệ nhân Đồng Thịnh",
+          customerName: created.customerName,
+          customerPhone: created.customerPhone,
+          widthCm: primaryDesign.widthCm,
+          heightCm: primaryDesign.heightCm,
+          slatCount: primaryDesign.slatCount,
+          stitchCols: primaryDesign.stitchCols,
+          hasStencil: primaryDesign.hasStencil,
+          slatRuns,
+          attachmentsText: Array.isArray(cState.attachments) ? cState.attachments.join(", ") : "Dây treo thừng đay",
+          customTextSummary: Array.isArray(cState.textLayers)
+            ? cState.textLayers.map((t) => t.text).filter(Boolean).join(" | ")
+            : "Không chữ",
+          estimatedCraftPrice: created.estimatedCraftPrice,
+          customerNote: created.customerNote || "",
+          proceduralPreviewUrl: primaryDesign.proceduralPreviewUrl,
+          magicUrl: `${appUrl}${process.env.ADMIN_PORTAL_PATH || "/quan-ly-noi-bo"}/don-hang`,
+        });
+        adminPngAttachment = {
+          filename: `phieu-lenh-${created.orderCode}.png`,
+          content: pngBuf,
+          contentType: "image/png",
+          cid: "order_sheet_png",
+        };
+      } catch {
+        adminPngAttachment = null;
+      }
+    }
+
     await NotificationService.logOrderNotification({
       orderId: created.id,
       orderCode: created.orderCode,
@@ -307,9 +359,14 @@ export class OrderService {
       customerEmail: created.customerEmail,
       fulfillmentType: created.fulfillmentType,
       itemsCount: orderLines.reduce((acc, l) => acc + l.quantity, 0),
+      dimensionsText: primaryDesign ? `${primaryDesign.widthCm} × ${primaryDesign.heightCm} cm` : undefined,
+      slatCount: primaryDesign?.slatCount,
+      techniqueText,
       estimatedCraftPrice: created.estimatedCraftPrice,
+      customerNote: created.customerNote,
       preferredWorkshopName: preferredWorkshopMeta?.name || null,
       preferredWorkshopEmail: preferredWorkshopMeta?.email || null,
+      pngAttachment: adminPngAttachment,
       addressSummary:
         params.fulfillmentType === "DELIVERY_SHIP"
           ? `${params.shippingAddressDetail ?? ""}, ${params.shippingWard ?? ""}, ${params.shippingDistrict ?? ""}, ${params.shippingProvince ?? ""}`

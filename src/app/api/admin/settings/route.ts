@@ -100,6 +100,49 @@ export async function POST(req: NextRequest) {
     "Mẫu hoá đơn khách hàng #MC-MAU-2026 | Tạm tính: 780.000 đ | Theo dõi tại /track.";
   let htmlBody = "";
 
+  let sampleAttachments:
+    | Array<{ filename: string; content: Buffer; contentType: string; cid: string }>
+    | undefined;
+
+  if (templateType === "ADMIN" || templateType === "WORKSHOP") {
+    try {
+      const { ProductionSheetService } = await import("@/server/services/production-sheet.service");
+      const pngBuf = await ProductionSheetService.renderZaloSheetPngBuffer({
+        orderCode: "MC-MAU-2026",
+        workshopName: "Xưởng Nghệ Nhân Làng Bầng",
+        artisanName: "Cô Nguyễn Thị Lan",
+        customerName: "Nguyễn Minh Anh",
+        customerPhone: "0988 123 456",
+        widthCm: 80,
+        heightCm: 120,
+        slatCount: 240,
+        stitchCols: 8,
+        hasStencil: true,
+        slatRuns: [
+          { fromSlat: 1, toSlat: 40, count: 40, colorCode: "GOLD_HIGHLIGHT", colorName: "Vàng nắng rơm", hex: "#D6C38B" },
+          { fromSlat: 41, toSlat: 200, count: 160, colorCode: "YOUNG_PALM", colorName: "Xanh cọ non", hex: "#7C8456" },
+          { fromSlat: 201, toSlat: 240, count: 40, colorCode: "GOLD_HIGHLIGHT", colorName: "Vàng nắng rơm", hex: "#D6C38B" },
+        ],
+        attachmentsText: "Dây treo thừng đay + Chuông gió tre",
+        customTextSummary: "Nhà Có Mành Cọ",
+        estimatedCraftPrice: 780000,
+        customerNote: "Khách chọn nan xanh rơm, viền vàng nhấn và vẽ chữ thư pháp.",
+        proceduralPreviewUrl: "/images/heritage/painted-crane-lotus-blinds.jpg",
+        magicUrl: `${appUrl}/workshop`,
+      });
+      sampleAttachments = [
+        {
+          filename: "phieu-lenh-MC-MAU-2026.png",
+          content: pngBuf,
+          contentType: "image/png",
+          cid: "order_sheet_png",
+        },
+      ];
+    } catch {
+      sampleAttachments = undefined;
+    }
+  }
+
   if (templateType === "ADMIN") {
     subject = "[ĐIỀU PHỐI #MC-MAU-2026] Đơn mới cần giao xưởng — Nguyễn Minh Anh";
     textBody =
@@ -109,26 +152,33 @@ export async function POST(req: NextRequest) {
       customerName: "Nguyễn Minh Anh (Mẫu thử)",
       customerPhone: "0988 123 456",
       itemsCount: 2,
+      dimensionsText: "80 × 120 cm",
       fulfillmentLabel: "Gửi ship tận nơi",
       addressSummary: "Phường Hoàng Văn Thụ, TP. Thái Nguyên",
       workshopName: "Xưởng Nghệ Nhân Làng Bầng",
       estimatedCraftPrice: 780000,
+      customerNote: "Khách chọn nan xanh rơm, viền vàng nhấn và vẽ chữ thư pháp.",
+      hasPngAttachment: Boolean(sampleAttachments?.length),
       adminUrl: `${appUrl}/quan-ly-noi-bo/don-hang`,
     });
   } else if (templateType === "WORKSHOP") {
-    subject = "[Phiếu Lệnh #MC-MAU-2026] Giao Xưởng Nghệ Nhân Làng Bầng";
+    subject = "[Phiếu Lệnh #MC-MAU-2026] Giao Xưởng Làng Bầng — Nhớ gọi xác minh trước khi làm";
     textBody =
-      "Kính gửi Cô Chú nghệ nhân, có Phiếu Lệnh #MC-MAU-2026 (80x120cm, 240 nan). Bấm Magic Link để xem bản rập và báo giá 1 chạm.";
+      "Kính gửi Cô Chú nghệ nhân, nhớ gọi xác minh lại với khách (0988 123 456) trước khi chẻ nan làm đơn #MC-MAU-2026 (80x120cm, 240 nan).";
     htmlBody = buildWorkshopOrderHtml({
       orderCode: "MC-MAU-2026",
       workshopName: "Xưởng Nghệ Nhân Làng Bầng",
       artisanName: "Cô Nguyễn Thị Lan",
+      customerName: "Nguyễn Minh Anh",
+      customerPhone: "0988 123 456",
       dimensionsText: "80 × 120 cm",
       slatCount: 240,
+      techniqueText: "Dệt phối màu nan + Vẽ tay/In hình",
       estimatedCraftPrice: 780000,
       magicUrl: `${appUrl}/workshop`,
-      productionSheetUrl: `${appUrl}/images/heritage/artisan-loom-dong-thinh.jpg`,
+      productionSheetUrl: `${appUrl}/images/heritage/painted-crane-lotus-blinds.jpg`,
       customerNote: "Khách chọn nan xanh rơm, viền vàng nhấn và vẽ chữ thư pháp.",
+      hasPngAttachment: Boolean(sampleAttachments?.length),
     });
   } else {
     htmlBody = buildOrderInvoiceHtml({
@@ -149,6 +199,7 @@ export async function POST(req: NextRequest) {
     subject,
     textBody,
     htmlBody,
+    attachments: sampleAttachments,
   });
 
   if (!sent.ok) {

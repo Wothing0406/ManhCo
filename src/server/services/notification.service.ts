@@ -160,15 +160,25 @@ export function buildOrderInvoiceHtml(params: {
   });
 }
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+  cid?: string;
+}
+
 export function buildAdminOrderAlertHtml(params: {
   orderCode: string;
   customerName: string;
   customerPhone: string;
   itemsCount: number;
+  dimensionsText?: string;
   fulfillmentLabel: string;
   addressSummary?: string;
   workshopName?: string | null;
   estimatedCraftPrice: number;
+  customerNote?: string | null;
+  hasPngAttachment?: boolean;
   adminUrl: string;
 }): string {
   const formattedPrice = new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice) + " đ";
@@ -179,12 +189,23 @@ export function buildAdminOrderAlertHtml(params: {
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;font-size:13px;line-height:1.65;">
       <tr><td style="padding:4px 0;color:#6E5F52;width:135px;">Khách hàng</td><td style="padding:4px 0;font-weight:700;">${escapeHtml(params.customerName)}</td></tr>
       <tr><td style="padding:4px 0;color:#6E5F52;">SĐT / Zalo khách</td><td style="padding:4px 0;"><a href="tel:${escapeHtml(params.customerPhone)}" style="color:#9B3528;font-weight:700;text-decoration:none;">${escapeHtml(params.customerPhone)}</a></td></tr>
-      <tr><td style="padding:4px 0;color:#6E5F52;">Số lượng mẫu</td><td style="padding:4px 0;">${params.itemsCount} mẫu</td></tr>
+      ${params.dimensionsText ? `<tr><td style="padding:4px 0;color:#6E5F52;">Kích thước</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(params.dimensionsText)} (${params.itemsCount} mẫu)</td></tr>` : `<tr><td style="padding:4px 0;color:#6E5F52;">Số lượng mẫu</td><td style="padding:4px 0;">${params.itemsCount} mẫu</td></tr>`}
       <tr><td style="padding:4px 0;color:#6E5F52;">Hình thức nhận</td><td style="padding:4px 0;">${escapeHtml(params.fulfillmentLabel)}</td></tr>
       ${params.addressSummary ? `<tr><td style="padding:4px 0;color:#6E5F52;">Địa điểm giao</td><td style="padding:4px 0;">${escapeHtml(params.addressSummary)}</td></tr>` : ""}
       <tr><td style="padding:4px 0;color:#6E5F52;">Xưởng khách chọn</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(params.workshopName || "Chưa chọn (Admin điều phối)")}</td></tr>
       <tr><td style="padding:4px 0;color:#6E5F52;">Giá mẫu tham khảo</td><td style="padding:4px 0;font-weight:700;color:#9B3528;">${formattedPrice}</td></tr>
+      ${params.customerNote ? `<tr><td style="padding:4px 0;color:#6E5F52;">Ghi chú khách</td><td style="padding:4px 0;">${escapeHtml(params.customerNote)}</td></tr>` : ""}
     </table>
+    ${
+      params.hasPngAttachment
+        ? `<div style="margin-top:14px;padding:10px 12px;background:#FBF9F5;border:1px solid #E2D9C8;border-radius:8px;font-size:12px;color:#4B3E33;">
+             <strong>File ảnh Phiếu Lệnh PNG đã đính kèm trong email này</strong> — Admin có thể tải về gửi Zalo ngay cho cô chú nghệ nhân.
+             <div style="margin-top:10px;text-align:center;">
+               <img src="cid:order_sheet_png" alt="Phiếu lệnh PNG #${escapeHtml(params.orderCode)}" style="max-width:100%;max-height:360px;border-radius:8px;border:1px solid #E2D9C8;" />
+             </div>
+           </div>`
+        : ""
+    }
     <div style="margin-top:20px;text-align:center;">
       <a href="${escapeHtml(params.adminUrl)}" style="display:inline-block;padding:12px 24px;background:#241A13;color:#FBF9F5;text-decoration:none;border-radius:999px;font-size:13px;font-weight:700;">
         Mở Cổng Điều Phối & Giao Xưởng
@@ -203,35 +224,57 @@ export function buildWorkshopOrderHtml(params: {
   orderCode: string;
   workshopName: string;
   artisanName?: string;
+  customerName?: string;
+  customerPhone?: string;
   dimensionsText?: string;
   slatCount?: number;
+  techniqueText?: string;
   estimatedCraftPrice: number;
   magicUrl?: string;
   productionSheetUrl?: string;
   customerNote?: string;
+  hasPngAttachment?: boolean;
   isPreAlert?: boolean;
 }): string {
   const formattedPrice = new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice) + " đ";
   const greeting = params.artisanName ? `Kính gửi ${params.artisanName} (${params.workshopName}),` : `Kính gửi ${params.workshopName},`;
   const bodyHtml = `
-    <div style="font-size:16px;font-weight:700;color:#2E241C;">${escapeHtml(greeting)}</div>
-    <p style="margin:8px 0 14px;font-size:14px;line-height:1.6;color:#4B3E33;">
+    <div style="font-size:17px;font-weight:700;color:#2E241C;">${escapeHtml(greeting)}</div>
+    <p style="margin:8px 0 14px;font-size:15px;line-height:1.6;color:#4B3E33;">
       ${
         params.isPreAlert
-          ? `Có khách vừa chọn xưởng của cô chú cho đơn <strong>#${escapeHtml(params.orderCode)}</strong>. Ban quản lý sẽ sớm gửi Phiếu Lệnh & Link nhận đơn chính thức.`
-          : `Ban quản lý gửi cô chú <strong>Phiếu Lệnh Sản Xuất</strong> cho đơn hàng <strong>#${escapeHtml(params.orderCode)}</strong>.`
+          ? `Có khách vừa đặt đơn <strong>#${escapeHtml(params.orderCode)}</strong> và chọn xưởng của cô chú. Ban quản lý sẽ sớm gửi Link nhận đơn chính thức.`
+          : `Ban quản lý gửi cô chú <strong>ĐƠN ĐẶT LÀM MÀNH CỌ #${escapeHtml(params.orderCode)}</strong> với thông số dễ xem dưới đây:`
       }
     </p>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FBF9F5;border:1px solid #E2D9C8;border-radius:10px;padding:14px;font-size:15px;line-height:1.7;">
-      ${params.dimensionsText ? `<tr><td style="padding:3px 10px;color:#6E5F52;width:130px;">Kích thước</td><td style="padding:3px 10px;font-weight:700;">${escapeHtml(params.dimensionsText)}</td></tr>` : ""}
-      ${params.slatCount ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Số nan ước tính</td><td style="padding:3px 10px;font-weight:700;">${params.slatCount} nan</td></tr>` : ""}
-      <tr><td style="padding:3px 10px;color:#6E5F52;">Giá tham khảo</td><td style="padding:3px 10px;font-weight:700;color:#9B3528;">${formattedPrice}</td></tr>
-      ${params.customerNote ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Ghi chú khách</td><td style="padding:3px 10px;">${escapeHtml(params.customerNote)}</td></tr>` : ""}
+
+    <div style="margin:14px 0;padding:12px 14px;background:#FDF2F0;border:2px solid #9B3528;border-radius:10px;font-size:14px;line-height:1.55;color:#7D2218;">
+      <div style="font-weight:800;font-size:15px;">LƯU Ý QUAN TRỌNG — NHỚ GỌI XÁC MINH TRƯỚC KHI LÀM:</div>
+      <div style="margin-top:4px;">
+        Cô chú vui lòng <strong>gọi điện xác nhận lại với khách hàng${params.customerPhone ? ` (<a href="tel:${escapeHtml(params.customerPhone)}" style="color:#9B3528;font-weight:800;">${escapeHtml(params.customerPhone)}</a>)` : ""}</strong> hoặc hỏi lại Ban quản lý về <strong>kích thước, hình vẽ và tiền công</strong> trước khi bắt đầu chẻ nan / làm mành!
+      </div>
+    </div>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FBF9F5;border:1px solid #E2D9C8;border-radius:10px;padding:14px;font-size:15px;line-height:1.75;">
+      ${params.customerName ? `<tr><td style="padding:3px 10px;color:#6E5F52;width:140px;">Tên khách đặt</td><td style="padding:3px 10px;font-weight:700;">${escapeHtml(params.customerName)}</td></tr>` : ""}
+      ${params.dimensionsText ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Làm kích thước</td><td style="padding:3px 10px;font-weight:800;color:#9B3528;font-size:16px;">${escapeHtml(params.dimensionsText)}</td></tr>` : ""}
+      ${params.slatCount ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Số nan ước tính</td><td style="padding:3px 10px;font-weight:700;">Khoảng ${params.slatCount} nan</td></tr>` : ""}
+      ${params.techniqueText ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Kiểu làm</td><td style="padding:3px 10px;font-weight:600;">${escapeHtml(params.techniqueText)}</td></tr>` : ""}
+      <tr><td style="padding:3px 10px;color:#6E5F52;">Tiền công tạm tính</td><td style="padding:3px 10px;font-weight:700;color:#9B3528;">${formattedPrice} (cô chú báo lại giá chốt)</td></tr>
+      ${params.customerNote ? `<tr><td style="padding:3px 10px;color:#6E5F52;">Dặn thêm từ khách</td><td style="padding:3px 10px;">${escapeHtml(params.customerNote)}</td></tr>` : ""}
     </table>
+    ${
+      params.hasPngAttachment
+        ? `<div style="margin-top:14px;text-align:center;">
+             <div style="font-size:13px;font-weight:700;color:#2E241C;margin-bottom:6px;">Ảnh Phiếu Lệnh để cô chú xem mẫu (đã đính kèm):</div>
+             <img src="cid:order_sheet_png" alt="Phiếu lệnh #${escapeHtml(params.orderCode)}" style="max-width:100%;max-height:360px;border-radius:8px;border:1px solid #E2D9C8;" />
+           </div>`
+        : ""
+    }
     ${
       params.magicUrl
         ? `<div style="margin-top:20px;text-align:center;">
-             <a href="${escapeHtml(params.magicUrl)}" style="display:inline-block;padding:14px 26px;background:#9B3528;color:#FFFFFF;text-decoration:none;border-radius:999px;font-size:15px;font-weight:700;">
+             <a href="${escapeHtml(params.magicUrl)}" style="display:inline-block;padding:14px 28px;background:#9B3528;color:#FFFFFF;text-decoration:none;border-radius:999px;font-size:16px;font-weight:800;">
                Bấm 1 Chạm Xem Bản Rập & Báo Giá
              </a>
            </div>`
@@ -239,8 +282,8 @@ export function buildWorkshopOrderHtml(params: {
     }
     ${
       params.productionSheetUrl
-        ? `<div style="margin-top:12px;text-align:center;font-size:13px;">
-             <a href="${escapeHtml(params.productionSheetUrl)}" style="color:#2E241C;font-weight:600;">Xem / Tải ảnh Phiếu Lệnh 1 trang (PNG)</a>
+        ? `<div style="margin-top:12px;text-align:center;font-size:14px;">
+             <a href="${escapeHtml(params.productionSheetUrl)}" style="color:#2E241C;font-weight:600;">Mở ảnh Phiếu Lệnh rõ nét (PNG)</a>
            </div>`
         : ""
     }`;
@@ -249,7 +292,7 @@ export function buildWorkshopOrderHtml(params: {
     badge: "Phiếu Lệnh Xưởng Nghệ Nhân",
     headerBg: "#2B3A2A",
     bodyHtml,
-    footerText: "Cô chú chỉ cần bấm nút đỏ ở trên để xem bản rập to và xác nhận nhận làm, không cần mật khẩu.",
+    footerText: "Cô chú bấm nút đỏ để xem ảnh rập to và nhập tiền công nhận làm, không cần đăng nhập mật khẩu.",
   });
 }
 
@@ -258,6 +301,7 @@ async function dispatchViaSmtp(params: {
   subject: string;
   textBody: string;
   htmlBody?: string;
+  attachments?: EmailAttachment[];
   cfg: SmtpRuntimeConfig;
   forceEnable?: boolean;
 }): Promise<{ ok: boolean; error?: string }> {
@@ -284,6 +328,16 @@ async function dispatchViaSmtp(params: {
       subject: params.subject,
       text: params.textBody,
       ...(params.htmlBody ? { html: params.htmlBody } : {}),
+      ...(params.attachments?.length
+        ? {
+            attachments: params.attachments.map((att) => ({
+              filename: att.filename,
+              content: att.content,
+              contentType: att.contentType || "image/png",
+              ...(att.cid ? { cid: att.cid } : {}),
+            })),
+          }
+        : {}),
     });
 
     return { ok: true };
@@ -325,6 +379,7 @@ export class NotificationService {
     subject: string;
     textBody: string;
     htmlBody?: string;
+    attachments?: EmailAttachment[];
   }): Promise<{ ok: boolean; error?: string }> {
     const cfg = await resolveSmtpConfig();
     return dispatchViaSmtp({
@@ -332,6 +387,7 @@ export class NotificationService {
       subject: params.subject,
       textBody: params.textBody,
       htmlBody: params.htmlBody,
+      attachments: params.attachments,
       cfg,
       forceEnable: true,
     });
@@ -344,6 +400,7 @@ export class NotificationService {
     subject: string;
     textBody: string;
     htmlBody?: string;
+    attachments?: EmailAttachment[];
     extraPayload?: Record<string, unknown>;
   }) {
     const cfg = await resolveSmtpConfig();
@@ -352,6 +409,7 @@ export class NotificationService {
       subject: params.subject,
       textBody: params.textBody,
       htmlBody: params.htmlBody,
+      attachments: params.attachments,
       cfg,
     });
 
@@ -384,14 +442,20 @@ export class NotificationService {
     customerEmail?: string | null;
     fulfillmentType: string;
     itemsCount: number;
+    dimensionsText?: string;
+    slatCount?: number;
+    techniqueText?: string;
     estimatedCraftPrice: number;
     addressSummary?: string;
+    customerNote?: string | null;
     preferredWorkshopName?: string | null;
     preferredWorkshopEmail?: string | null;
+    pngAttachment?: EmailAttachment | null;
   }) {
     const cfg = await resolveSmtpConfig();
     const recipient = cfg.adminNotifyEmail || "internal-admin-outbox";
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://manhco-dongthinh.vercel.app";
+    const attachments = params.pngAttachment ? [params.pngAttachment] : undefined;
 
     const adminText = this.buildAdminOrderSummaryText({
       ...params,
@@ -403,10 +467,13 @@ export class NotificationService {
       customerName: params.customerName,
       customerPhone: params.customerPhone,
       itemsCount: params.itemsCount,
+      dimensionsText: params.dimensionsText,
       fulfillmentLabel: params.fulfillmentType,
       addressSummary: params.addressSummary,
       workshopName: params.preferredWorkshopName,
       estimatedCraftPrice: params.estimatedCraftPrice,
+      customerNote: params.customerNote,
+      hasPngAttachment: Boolean(params.pngAttachment),
       adminUrl: `${appUrl}${process.env.ADMIN_PORTAL_PATH || "/quan-ly-noi-bo"}/don-hang`,
     });
 
@@ -417,30 +484,40 @@ export class NotificationService {
       subject: `[ĐIỀU PHỐI #${params.orderCode}] Đơn mới từ ${params.customerName}`,
       textBody: adminText,
       htmlBody: adminHtml,
-      extraPayload: { orderCode: params.orderCode },
+      attachments,
+      extraPayload: { orderCode: params.orderCode, hasPngAttachment: Boolean(params.pngAttachment) },
     });
 
     // Optional alert to chosen workshop if workshop Gmail is set
     if (params.preferredWorkshopEmail) {
       const wsText = [
         `Kính gửi ${params.preferredWorkshopName || "Xưởng Nghệ Nhân"},`,
-        `Khách hàng ${params.customerName} (${params.customerPhone}) vừa gửi yêu cầu báo giá chọn xưởng của cô chú cho đơn #${params.orderCode}.`,
-        `Giá tham khảo theo bảng giá xưởng: ${new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice)}đ.`,
-        `Ban quản lý Đồng Thịnh sẽ điều phối Phiếu Lệnh & Magic Link xác nhận trong ít phút.`,
+        `LƯU Ý QUAN TRỌNG: Cô chú vui lòng GỌI ĐIỆN XÁC MINH LẠI VỚI KHÁCH (${params.customerPhone}) trước khi chẻ nan làm mành!`,
+        `Khách ${params.customerName} đặt đơn #${params.orderCode}${params.dimensionsText ? ` (${params.dimensionsText})` : ""}.`,
+        `Tiền công tham khảo: ${new Intl.NumberFormat("vi-VN").format(params.estimatedCraftPrice)}đ.`,
+        `Ban quản lý Đồng Thịnh sẽ điều phối Magic Link xác nhận chính thức ngay sau đây.`,
       ].join("\n");
       const wsHtml = buildWorkshopOrderHtml({
         orderCode: params.orderCode,
         workshopName: params.preferredWorkshopName || "Xưởng Nghệ Nhân",
+        customerName: params.customerName,
+        customerPhone: params.customerPhone,
+        dimensionsText: params.dimensionsText,
+        slatCount: params.slatCount,
+        techniqueText: params.techniqueText,
         estimatedCraftPrice: params.estimatedCraftPrice,
+        customerNote: params.customerNote || undefined,
+        hasPngAttachment: Boolean(params.pngAttachment),
         isPreAlert: true,
       });
       await this.sendAndLogEmail({
         orderId: params.orderId,
         channel: "EMAIL_WORKSHOP",
         recipient: params.preferredWorkshopEmail,
-        subject: `[Khách chọn xưởng] Đơn #${params.orderCode} — ${params.customerName}`,
+        subject: `[Khách chọn xưởng #${params.orderCode}] Nhớ gọi xác minh khách trước khi làm`,
         textBody: wsText,
         htmlBody: wsHtml,
+        attachments,
         extraPayload: { orderCode: params.orderCode },
       });
     }

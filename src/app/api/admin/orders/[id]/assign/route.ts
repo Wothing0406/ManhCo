@@ -59,29 +59,38 @@ export async function POST(
     ? (primaryItem.design.slatRleJson as unknown as SlatRun[])
     : [];
 
-  const productionSheetUrl =
-    await ProductionSheetService.generateZaloSheet1080x1920({
-      orderCode: order.orderCode,
-      workshopName: workshop.name,
-      artisanName: workshop.artisanName,
-      customerName: order.customerName,
-      widthCm: primaryItem.design.widthCm,
-      heightCm: primaryItem.design.heightCm,
-      slatCount: primaryItem.design.slatCount,
-      stitchCols: primaryItem.design.stitchCols,
-      hasStencil: primaryItem.design.hasStencil,
-      slatRuns,
-      attachmentsText: Array.isArray(canvasState.attachments)
-        ? canvasState.attachments.join(", ")
-        : "Dây treo thừng đay",
-      customTextSummary: Array.isArray(canvasState.textLayers)
-        ? canvasState.textLayers.map((t) => t.text).filter(Boolean).join(" | ")
-        : "Không chữ",
-      estimatedCraftPrice: order.estimatedCraftPrice,
-      customerNote: order.customerNote || "",
-      proceduralPreviewUrl: primaryItem.design.proceduralPreviewUrl,
-      magicUrl,
-    });
+  const sheetParams = {
+    orderCode: order.orderCode,
+    workshopName: workshop.name,
+    artisanName: workshop.artisanName,
+    customerName: order.customerName,
+    customerPhone: order.customerPhone,
+    widthCm: primaryItem.design.widthCm,
+    heightCm: primaryItem.design.heightCm,
+    slatCount: primaryItem.design.slatCount,
+    stitchCols: primaryItem.design.stitchCols,
+    hasStencil: primaryItem.design.hasStencil,
+    slatRuns,
+    attachmentsText: Array.isArray(canvasState.attachments)
+      ? canvasState.attachments.join(", ")
+      : "Dây treo thừng đay",
+    customTextSummary: Array.isArray(canvasState.textLayers)
+      ? canvasState.textLayers.map((t) => t.text).filter(Boolean).join(" | ")
+      : "Không chữ",
+    estimatedCraftPrice: order.estimatedCraftPrice,
+    customerNote: order.customerNote || "",
+    proceduralPreviewUrl: primaryItem.design.proceduralPreviewUrl,
+    magicUrl,
+  };
+
+  const sheetPngBuf = await ProductionSheetService.renderZaloSheetPngBuffer(sheetParams);
+  const { saveBufferImage } = await import("@/server/lib/storage");
+  const productionSheetUrl = await saveBufferImage(
+    sheetPngBuf,
+    "png",
+    "sheets",
+    `phieu-${order.orderCode}`
+  );
 
   const updated = await prisma.$transaction(async (tx) => {
     const o = await tx.order.update({
@@ -106,7 +115,7 @@ export async function POST(
     return o;
   });
 
-  const zaloMessage = `Chào ${workshop.artisanName} (${workshop.name}),\nCó đơn Mành cọ Đồng Thịnh mới #${order.orderCode} (${primaryItem.design.widthCm}x${primaryItem.design.heightCm}cm, ${primaryItem.design.slatCount} nan).\nBấm link sau để xem ảnh rập to và báo giá 1 chạm:\n${magicUrl}`;
+  const zaloMessage = `Chào ${workshop.artisanName} (${workshop.name}),\nCó đơn Mành cọ Đồng Thịnh mới #${order.orderCode} (${primaryItem.design.widthCm}x${primaryItem.design.heightCm}cm, ${primaryItem.design.slatCount} nan).\nQUAN TRỌNG: Cô chú nhớ gọi điện xác minh lại với khách (${order.customerPhone}) trước khi chẻ nan làm mành!\nBấm link sau để xem ảnh rập to và báo giá 1 chạm:\n${magicUrl}`;
 
   const caps =
     workshop.capabilitiesJson &&
@@ -124,19 +133,33 @@ export async function POST(
       orderId: order.id,
       channel: "EMAIL_WORKSHOP",
       recipient: workshopEmail,
-      subject: `[Phiếu Lệnh #${order.orderCode}] Giao xưởng ${workshop.name}`,
+      subject: `[Phiếu Lệnh #${order.orderCode}] Giao xưởng ${workshop.name} — Nhớ gọi xác minh trước khi làm`,
       textBody: `${zaloMessage}\n\nẢnh phiếu lệnh: ${sheetFullUrl}`,
       htmlBody: buildWorkshopOrderHtml({
         orderCode: order.orderCode,
         workshopName: workshop.name,
         artisanName: workshop.artisanName,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
         dimensionsText: `${primaryItem.design.widthCm} × ${primaryItem.design.heightCm} cm`,
         slatCount: primaryItem.design.slatCount,
+        techniqueText: primaryItem.design.hasStencil
+          ? "Dệt phối màu nan + Vẽ tay/In hình"
+          : "Dệt phối màu nan thảo mộc",
         estimatedCraftPrice: order.estimatedCraftPrice,
         magicUrl,
         productionSheetUrl: sheetFullUrl,
         customerNote: order.customerNote || undefined,
+        hasPngAttachment: true,
       }),
+      attachments: [
+        {
+          filename: `phieu-lenh-${order.orderCode}.png`,
+          content: sheetPngBuf,
+          contentType: "image/png",
+          cid: "order_sheet_png",
+        },
+      ],
       extraPayload: { orderCode: order.orderCode, workshopId: workshop.id },
     });
   }
