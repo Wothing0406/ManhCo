@@ -66,8 +66,12 @@ async function persistBuffer(
   subFolder: string,
   filename: string
 ): Promise<string> {
-  if (process.env.STORAGE_DRIVER === "supabase") {
+  if (process.env.STORAGE_DRIVER === "supabase" && process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return uploadToSupabaseStorage(buffer, ext, subFolder, filename);
+  }
+  if (process.env.VERCEL === "1" || process.env.STORAGE_DRIVER === "inline") {
+    const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    return `data:${mime};base64,${buffer.toString("base64")}`;
   }
   const targetDir = path.join(UPLOAD_ROOT, subFolder);
   await fs.mkdir(targetDir, { recursive: true });
