@@ -11,6 +11,8 @@ import { RateLimitService } from "@/server/services/rate-limit.service";
 import { createOrderSchema, normalizeVnPhone } from "@/lib/validators";
 import { OrderService } from "@/server/services/order.service";
 import { ModerationService } from "@/server/services/moderation.service";
+import { verifyHumanChallenge } from "@/server/lib/human-challenge";
+import { prisma } from "@/server/lib/prisma";
 
 export async function POST(req: NextRequest) {
   const ipHash = hashIp(getClientIp(req));
@@ -20,6 +22,32 @@ export async function POST(req: NextRequest) {
     3600
   );
   if (!ipRate.allowed) {
+    // Auto-block repeat flooders trying >8 requests/hour into blocked_contacts
+    const floodCheck = await RateLimitService.checkAndConsume(
+      `orders_ip_flood:${ipHash}`,
+      3,
+      3600
+    );
+    if (!floodCheck.allowed) {
+      const sysAdmin = await prisma.user.findFirst({
+        where: { role: "ADMIN" },
+        select: { id: true },
+      });
+      if (sysAdmin) {
+        await prisma.blockedContact
+          .upsert({
+            where: { value: ipHash },
+            update: { reason: "Hệ thống tự động chặn IP nghi spam đơn ảo liên tục." },
+            create: {
+              type: "IP_HASH",
+              value: ipHash,
+              reason: "Hệ thống tự động chặn IP nghi spam đơn ảo liên tục.",
+              blockedBy: sysAdmin.id,
+            },
+          })
+          .catch(() => {});
+      }
+    }
     return fail(
       "RATE_LIMITED",
       "Bạn đã gửi quá nhiều đơn trong 1 giờ. Vui lòng thử lại sau.",
@@ -57,6 +85,18 @@ export async function POST(req: NextRequest) {
   }
   if (input.formOpenedAt && Date.now() - input.formOpenedAt < 1800) {
     return fail("SUSPECTED_BOT", "Thao tác quá nhanh, vui lòng kiểm tra lại.", 422);
+  }
+
+  const challengeCheck = verifyHumanChallenge(
+    input.humanChallengeToken,
+    input.humanAnswer
+  );
+  if (!challengeCheck.ok) {
+    return fail(
+      "BOT_CHALLENGE_FAILED",
+      challengeCheck.reason || "Xác minh chống spam không hợp lệ.",
+      422
+    );
   }
 
   const phone = normalizeVnPhone(input.customerPhone);

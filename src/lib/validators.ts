@@ -19,9 +19,11 @@ export function isValidVnMobilePhone(raw: string): boolean {
     /^(03[2-9]|05[25689]|07[06789]|08[1-9]|09[0-46-9])\d{7}$/;
   if (!prefixRegex.test(phone)) return false;
 
-  // Anti-junk: reject >= 7 identical digits in tail or 0123456789 / 0987654321
-  if (/(\d)\1{6,}/.test(phone)) return false;
+  // Anti-junk: reject >= 6 identical digits, too few distinct digits, or full sequential fake tails
+  if (/(\d)\1{5,}/.test(phone)) return false;
+  if (new Set(phone.slice(1)).size <= 2) return false;
   if (
+    /01234567|12345678|23456789|98765432|87654321|76543210/.test(phone) ||
     phone === "0912345678" ||
     phone === "0987654321" ||
     phone === "0312345678"
@@ -49,10 +51,17 @@ export function isGeoDriftAcceptable(
   provinceName: string,
   lat: number,
   lng: number,
-  maxDriftKm = 135
+  maxDriftKm = 160
 ): boolean {
-  const province = VN_PROVINCES.find((p) => p.name === provinceName);
-  if (!province) return false;
+  if (!isWithinVietnamBounds(lat, lng)) return false;
+  const normalizedTarget = provinceName.trim().toLowerCase();
+  const province = VN_PROVINCES.find(
+    (p) =>
+      p.name.toLowerCase() === normalizedTarget ||
+      normalizedTarget.includes(p.name.toLowerCase())
+  );
+  // Allow all 63 Vietnam provinces when coordinates are within Vietnam bounds
+  if (!province) return true;
   return haversineKm(province.lat, province.lng, lat, lng) <= maxDriftKm;
 }
 
@@ -156,6 +165,8 @@ export const createOrderSchema = z
     customerNote: z.string().trim().max(1000).optional().nullable(),
     companyFax: z.string().optional(), // honeypot
     formOpenedAt: z.coerce.number().optional(),
+    humanAnswer: z.coerce.number().int().optional(),
+    humanChallengeToken: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.companyFax && data.companyFax.trim().length > 0) {
@@ -192,16 +203,17 @@ export const createOrderSchema = z
     if (data.fulfillmentType === "DELIVERY_SHIP") {
       if (
         !data.shippingProvince ||
-        !data.shippingDistrict ||
         !data.shippingWard ||
         !data.shippingAddressDetail ||
         data.shippingAddressDetail.trim().length < 6 ||
-        data.shippingAddressDetail.trim().split(/\s+/).length < 2
+        data.shippingAddressDetail.trim().split(/\s+/).length < 2 ||
+        !/[a-zA-ZÀ-ỹ]/.test(data.shippingAddressDetail) ||
+        /(.)\1{4,}/.test(data.shippingAddressDetail)
       ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:
-            "Khi chọn Giao hàng tận nơi, vui lòng chọn đủ 3 cấp Tỉnh/Huyện/Xã và nhập địa chỉ cụ thể (tối thiểu 2 từ, 6 ký tự).",
+            "Vui lòng chọn Tỉnh/Thành, Phường/Xã thật và nhập địa chỉ cụ thể hợp lệ (ít nhất 2 từ, có tên đường/thôn xóm).",
           path: ["shippingAddressDetail"],
         });
       }

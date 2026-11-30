@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Crosshair, Globe, Map as MapIcon, Search } from "lucide-react";
+import {
+  reverseVnAddress,
+  searchVnAddress,
+  type ResolvedVnAddress,
+} from "@/lib/geo-address";
 import "leaflet/dist/leaflet.css";
 
 export interface MapSpotMarker {
@@ -21,12 +26,14 @@ export function WorkshopLocationMap({
   selectedId,
   onSelectSpot,
   onPickLocation,
+  onAddressResolved,
   pickedCoords,
 }: {
   spots: MapSpotMarker[];
   selectedId: string;
   onSelectSpot?: (id: string) => void;
   onPickLocation?: (lat: number, lng: number) => void;
+  onAddressResolved?: (addr: ResolvedVnAddress) => void;
   pickedCoords?: { lat: number; lng: number } | null;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -35,10 +42,15 @@ export function WorkshopLocationMap({
   const satLayerRef = useRef<import("leaflet").TileLayer | null>(null);
   const layerGroupRef = useRef<import("leaflet").LayerGroup | null>(null);
   const pickedMarkerRef = useRef<import("leaflet").CircleMarker | null>(null);
+  const onPickRef = useRef(onPickLocation);
+  const onResolveRef = useRef(onAddressResolved);
+  onPickRef.current = onPickLocation;
+  onResolveRef.current = onAddressResolved;
 
   const [mapMode, setMapMode] = useState<"street" | "satellite">("street");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchBusy, setSearchBusy] = useState(false);
+  const [searchResults, setSearchResults] = useState<ResolvedVnAddress[]>([]);
   const [searchMsg, setSearchMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -77,8 +89,15 @@ export function WorkshopLocationMap({
       layerGroupRef.current = group;
 
       if (onPickLocation) {
-        map.on("click", (e) => {
-          onPickLocation(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6)));
+        map.on("click", async (e) => {
+          const nextLat = Number(e.latlng.lat.toFixed(6));
+          const nextLng = Number(e.latlng.lng.toFixed(6));
+          onPickRef.current?.(nextLat, nextLng);
+          const resolved = await reverseVnAddress(nextLat, nextLng);
+          if (resolved) {
+            onResolveRef.current?.(resolved);
+            setSearchMsg(`Đã chọn: ${resolved.displayName}`);
+          }
         });
       }
 
@@ -177,26 +196,30 @@ export function WorkshopLocationMap({
     };
   }, [spots, selectedId, onSelectSpot, pickedCoords]);
 
+  function applyWorkshopSearchResult(item: ResolvedVnAddress) {
+    mapRef.current?.flyTo([item.lat, item.lng], 15, { duration: 0.6 });
+    onPickRef.current?.(item.lat, item.lng);
+    onResolveRef.current?.(item);
+    setSearchMsg(`Đã định vị & đồng bộ địa chỉ: ${item.displayName}`);
+    setSearchResults([]);
+  }
+
   async function handleSearchAddress() {
     const q = searchQuery.trim();
     if (!q) return;
     setSearchBusy(true);
     setSearchMsg(null);
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=${encodeURIComponent(q)}`;
-      const res = await fetch(url);
-      const data = (await res.json()) as Array<{ lat: string; lon: string; display_name: string }>;
-      if (!data.length) {
-        setSearchMsg("Không tìm thấy địa danh trên bản đồ. Thử nhập tên xã/tỉnh rõ hơn.");
+      const results = await searchVnAddress(q);
+      if (!results.length) {
+        setSearchResults([]);
+        setSearchMsg("Không tìm thấy địa danh trên bản đồ. Thử nhập tên xã/huyện/tỉnh rõ hơn.");
         return;
       }
-      const nextLat = Number(Number(data[0].lat).toFixed(6));
-      const nextLng = Number(Number(data[0].lon).toFixed(6));
-      mapRef.current?.flyTo([nextLat, nextLng], 15, { duration: 0.6 });
-      if (onPickLocation) {
-        onPickLocation(nextLat, nextLng);
+      applyWorkshopSearchResult(results[0]);
+      if (results.length > 1) {
+        setSearchResults(results);
       }
-      setSearchMsg(`Đã định vị: ${data[0].display_name}`);
     } catch {
       setSearchMsg("Không kết nối được dịch vụ tìm kiếm bản đồ.");
     } finally {
@@ -211,14 +234,18 @@ export function WorkshopLocationMap({
     }
     setSearchMsg("Đang lấy tọa độ GPS thực tế...");
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const nextLat = Number(pos.coords.latitude.toFixed(6));
         const nextLng = Number(pos.coords.longitude.toFixed(6));
         mapRef.current?.flyTo([nextLat, nextLng], 16, { duration: 0.6 });
-        if (onPickLocation) {
-          onPickLocation(nextLat, nextLng);
+        onPickRef.current?.(nextLat, nextLng);
+        const resolved = await reverseVnAddress(nextLat, nextLng);
+        if (resolved) {
+          onResolveRef.current?.(resolved);
+          setSearchMsg(`GPS: ${resolved.displayName}`);
+        } else {
+          setSearchMsg(`Đã lấy GPS hiện tại (${nextLat}, ${nextLng})`);
         }
-        setSearchMsg(`Đã lấy GPS hiện tại (${nextLat}, ${nextLng})`);
       },
       () => {
         setSearchMsg("Không lấy được GPS. Vui lòng cấp quyền vị trí hoặc chạm trực tiếp lên bản đồ.");
@@ -289,6 +316,22 @@ export function WorkshopLocationMap({
           </div>
         </div>
       </div>
+
+      {searchResults.length > 1 ? (
+        <div className="space-y-1 rounded-xl border border-ink-wood/20 bg-paper p-2 text-[11px]">
+          <div className="font-bold text-ink-earth">Chọn địa điểm chính xác:</div>
+          {searchResults.map((item, idx) => (
+            <button
+              key={`${item.lat}-${item.lng}-${idx}`}
+              type="button"
+              onClick={() => applyWorkshopSearchResult(item)}
+              className="block w-full rounded-lg px-2 py-1 text-left text-ink-wood hover:bg-linen"
+            >
+              {item.displayName}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {searchMsg ? (
         <div className="rounded-lg bg-linen/70 px-3 py-1.5 text-[11px] text-ink-earth">

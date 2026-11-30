@@ -3,16 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import { Crosshair, Globe, Map as MapIcon, Search } from "lucide-react";
 import { ORIGIN_HUB_DEFAULT } from "@/lib/vn-locations";
+import {
+  reverseVnAddress,
+  searchVnAddress,
+  type ResolvedVnAddress,
+} from "@/lib/geo-address";
 import "leaflet/dist/leaflet.css";
 
 export function DeliveryMapPicker({
   lat,
   lng,
   onSelectLocation,
+  onAddressResolved,
 }: {
   lat: number;
   lng: number;
   onSelectLocation: (nextLat: number, nextLng: number) => void;
+  onAddressResolved?: (addr: ResolvedVnAddress) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
@@ -20,10 +27,16 @@ export function DeliveryMapPicker({
   const satLayerRef = useRef<import("leaflet").TileLayer | null>(null);
   const markerRef = useRef<import("leaflet").CircleMarker | null>(null);
   const lineRef = useRef<import("leaflet").Polyline | null>(null);
+  const onSelectRef = useRef(onSelectLocation);
+  const onResolveRef = useRef(onAddressResolved);
+  onSelectRef.current = onSelectLocation;
+  onResolveRef.current = onAddressResolved;
 
   const [mapMode, setMapMode] = useState<"street" | "satellite">("street");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchBusy, setSearchBusy] = useState(false);
+  const [searchResults, setSearchResults] = useState<ResolvedVnAddress[]>([]);
+  const [searchStatus, setSearchStatus] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -79,10 +92,15 @@ export function DeliveryMapPicker({
         { color: "#8B261D", weight: 2.5, dashArray: "6 6" }
       ).addTo(map);
 
-      map.on("click", (e: import("leaflet").LeafletMouseEvent) => {
+      map.on("click", async (e: import("leaflet").LeafletMouseEvent) => {
         const nextLat = Math.round(e.latlng.lat * 100000) / 100000;
         const nextLng = Math.round(e.latlng.lng * 100000) / 100000;
-        onSelectLocation(nextLat, nextLng);
+        onSelectRef.current(nextLat, nextLng);
+        const resolved = await reverseVnAddress(nextLat, nextLng);
+        if (resolved) {
+          onResolveRef.current?.(resolved);
+          setSearchStatus(`Đã chọn: ${resolved.displayName}`);
+        }
       });
 
       mapRef.current = map;
@@ -127,20 +145,32 @@ export function DeliveryMapPicker({
     mapRef.current.panTo([lat, lng], { animate: true });
   }, [lat, lng]);
 
+  function applyResolvedResult(item: ResolvedVnAddress) {
+    mapRef.current?.flyTo([item.lat, item.lng], 15, { duration: 0.5 });
+    onSelectRef.current(item.lat, item.lng);
+    onResolveRef.current?.(item);
+    setSearchStatus(`Đã đồng bộ địa chỉ: ${item.displayName}`);
+    setSearchResults([]);
+  }
+
   async function handleSearchAddress() {
     const q = searchQuery.trim();
     if (!q) return;
     setSearchBusy(true);
+    setSearchStatus(null);
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=${encodeURIComponent(q)}`;
-      const res = await fetch(url);
-      const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-      if (data.length > 0) {
-        const nextLat = Number(Number(data[0].lat).toFixed(5));
-        const nextLng = Number(Number(data[0].lon).toFixed(5));
-        mapRef.current?.flyTo([nextLat, nextLng], 14, { duration: 0.5 });
-        onSelectLocation(nextLat, nextLng);
+      const results = await searchVnAddress(q);
+      if (results.length === 0) {
+        setSearchResults([]);
+        setSearchStatus("Không tìm thấy địa chỉ này. Thử nhập rõ tên đường + phường/xã + tỉnh.");
+        return;
       }
+      applyResolvedResult(results[0]);
+      if (results.length > 1) {
+        setSearchResults(results);
+      }
+    } catch {
+      setSearchStatus("Không kết nối được dịch vụ tìm kiếm bản đồ.");
     } finally {
       setSearchBusy(false);
     }
@@ -148,12 +178,25 @@ export function DeliveryMapPicker({
 
   function handleLocateMe() {
     if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const nextLat = Number(pos.coords.latitude.toFixed(5));
-      const nextLng = Number(pos.coords.longitude.toFixed(5));
-      mapRef.current?.flyTo([nextLat, nextLng], 15, { duration: 0.5 });
-      onSelectLocation(nextLat, nextLng);
-    });
+    setSearchStatus("Đang định vị GPS...");
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const nextLat = Number(pos.coords.latitude.toFixed(5));
+        const nextLng = Number(pos.coords.longitude.toFixed(5));
+        mapRef.current?.flyTo([nextLat, nextLng], 15, { duration: 0.5 });
+        onSelectRef.current(nextLat, nextLng);
+        const resolved = await reverseVnAddress(nextLat, nextLng);
+        if (resolved) {
+          onResolveRef.current?.(resolved);
+          setSearchStatus(`GPS: ${resolved.displayName}`);
+        } else {
+          setSearchStatus(`Đã lấy tọa độ GPS (${nextLat}, ${nextLng})`);
+        }
+      },
+      () => {
+        setSearchStatus("Trình duyệt chưa cấp quyền vị trí hoặc không lấy được GPS.");
+      }
+    );
   }
 
   return (
@@ -214,6 +257,28 @@ export function DeliveryMapPicker({
           </div>
         </div>
       </div>
+
+      {searchResults.length > 1 && (
+        <div className="space-y-1 rounded-xl border border-ink-wood/20 bg-paper p-2 text-[11px]">
+          <div className="font-bold text-ink-earth">Chọn đúng địa điểm nếu kết quả đầu chưa chuẩn:</div>
+          {searchResults.map((item, idx) => (
+            <button
+              key={`${item.lat}-${item.lng}-${idx}`}
+              type="button"
+              onClick={() => applyResolvedResult(item)}
+              className="block w-full rounded-lg px-2 py-1 text-left text-ink-wood hover:bg-linen"
+            >
+              {item.displayName}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {searchStatus && (
+        <div className="rounded-lg bg-paper px-2.5 py-1 text-[11px] font-medium text-palm-deep">
+          {searchStatus}
+        </div>
+      )}
 
       <div
         ref={containerRef}

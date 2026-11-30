@@ -48,6 +48,8 @@ export default function PrivateAdminWorkshopsPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [commune, setCommune] = useState("Làng Bầng, Xã Đồng Thịnh");
+  const [district, setDistrict] = useState("Huyện Định Hóa");
+  const [province, setProvince] = useState("Thái Nguyên");
   const [lat, setLat] = useState(21.9082);
   const [lng, setLng] = useState(105.6432);
   const [craftYears, setCraftYears] = useState(20);
@@ -150,8 +152,8 @@ export default function PrivateAdminWorkshopsPage() {
       artisanName,
       email: email.trim(),
       commune,
-      district: "Huyện Định Hóa",
-      province: "Thái Nguyên",
+      district: district.trim() || "Huyện Định Hóa",
+      province: province.trim() || "Thái Nguyên",
       lat,
       lng,
       craftYears,
@@ -311,6 +313,20 @@ export default function PrivateAdminWorkshopsPage() {
               className="rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2.5"
             />
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              placeholder="Huyện / Thành phố"
+              className="w-full rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2.5"
+            />
+            <input
+              value={province}
+              onChange={(e) => setProvince(e.target.value)}
+              placeholder="Tỉnh / Thành phố"
+              className="w-full rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2.5"
+            />
+          </div>
 
           <textarea
             required
@@ -442,6 +458,16 @@ export default function PrivateAdminWorkshopsPage() {
               onPickLocation={(newLat, newLng) => {
                 setLat(newLat);
                 setLng(newLng);
+              }}
+              onAddressResolved={(addr) => {
+                setLat(addr.lat);
+                setLng(addr.lng);
+                const nextCommune = [addr.addressDetail, addr.ward]
+                  .filter(Boolean)
+                  .join(", ");
+                if (nextCommune) setCommune(nextCommune);
+                if (addr.district) setDistrict(addr.district);
+                if (addr.province) setProvince(addr.province);
               }}
             />
             <div className="grid grid-cols-2 gap-2">

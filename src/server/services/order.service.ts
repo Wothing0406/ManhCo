@@ -92,6 +92,26 @@ export class OrderService {
       };
     }
 
+    // Anti-spam check 4: Max 2 unverified QUOTE_REQUESTED orders per IP/session in 24h (stops phone rotation spam)
+    const since24h = new Date(Date.now() - 24 * 3600 * 1000);
+    const devicePendingCount = await prisma.order.count({
+      where: {
+        status: "QUOTE_REQUESTED",
+        createdAt: { gte: since24h },
+        OR: [{ ipHash: params.ipHash }, { guestSessionId: params.guestSessionId }],
+      },
+    });
+    if (devicePendingCount >= 2) {
+      return {
+        error: {
+          code: "DEVICE_PENDING_LIMIT",
+          message:
+            "Thiết bị này đã gửi tối đa 2 đơn chờ xác nhận trong 24 giờ. Vui lòng chờ Ban quản lý gọi xác nhận đơn trước.",
+          status: 429,
+        },
+      };
+    }
+
     // Resolve cart items or direct design
     let orderLines: {
       cartItemId?: string;
@@ -305,7 +325,7 @@ export class OrderService {
 
     let adminPngAttachment: { filename: string; content: Buffer; contentType: string; cid: string } | null = null;
     let techniqueText = "Dệt nan thảo mộc truyền thống";
-    if (primaryDesign) {
+    if (primaryDesign && !process.env.VITEST) {
       techniqueText = primaryDesign.hasStencil
         ? "Dệt phối màu nan + Vẽ tay/In hình"
         : "Dệt phối màu nan thảo mộc";

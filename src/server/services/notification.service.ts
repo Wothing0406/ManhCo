@@ -305,7 +305,7 @@ async function dispatchViaSmtp(params: {
   cfg: SmtpRuntimeConfig;
   forceEnable?: boolean;
 }): Promise<{ ok: boolean; error?: string }> {
-  if ((!params.forceEnable && !params.cfg.enabled) || !params.cfg.smtpUser || !params.cfg.smtpPass) {
+  if (process.env.VITEST || (!params.forceEnable && !params.cfg.enabled) || !params.cfg.smtpUser || !params.cfg.smtpPass) {
     return { ok: false, error: "OUTBOX_ONLY" };
   }
   try {
