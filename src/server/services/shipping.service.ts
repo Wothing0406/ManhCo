@@ -37,7 +37,9 @@ export class ShippingService {
     const cacheKey = `${originLat.toFixed(3)},${originLng.toFixed(3)}->${params.lat.toFixed(3)},${params.lng.toFixed(3)}`;
     const cachedRoute = routeCache.get(cacheKey);
 
-    let distanceKm = haversineKm(originLat, originLng, params.lat, params.lng);
+    // Road winding factor (1.30x) for Haversine fallback across Vietnam mountain/inter-province routes
+    let distanceKm =
+      Math.round(haversineKm(originLat, originLng, params.lat, params.lng) * 1.3 * 10) / 10;
     let distanceSource: "OSRM" | "HAVERSINE_FALLBACK" = "HAVERSINE_FALLBACK";
 
     if (cachedRoute && cachedRoute.expiresAt > Date.now()) {

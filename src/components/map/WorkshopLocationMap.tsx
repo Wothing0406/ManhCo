@@ -69,10 +69,13 @@ export function WorkshopLocationMap({
         zoom: 14,
       });
 
-      const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap",
-        maxZoom: 19,
-      });
+      const osmLayer = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "© OpenStreetMap © CARTO",
+          maxZoom: 19,
+        }
+      );
       const satLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
@@ -84,6 +87,27 @@ export function WorkshopLocationMap({
       osmLayer.addTo(map);
       osmLayerRef.current = osmLayer;
       satLayerRef.current = satLayer;
+
+      // Render static GeoJSON boundary of Thái Nguyên & Định Hóa palm craft area (0 external API calls)
+      fetch("/data/thai-nguyen-boundary.geojson", { cache: "force-cache" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((geojson) => {
+          if (!active || !geojson || !mapRef.current) return;
+          L.geoJSON(geojson, {
+            style: (feature) => {
+              const isHub = feature?.properties?.role === "raw_material_hub";
+              return {
+                color: isHub ? "#9B3528" : "#4A5D23",
+                weight: isHub ? 2 : 1.5,
+                dashArray: isHub ? undefined : "5 5",
+                fillColor: isHub ? "#D6C38B" : "#7C8456",
+                fillOpacity: isHub ? 0.16 : 0.08,
+                interactive: false,
+              };
+            },
+          }).addTo(map);
+        })
+        .catch(() => {});
 
       const group = L.layerGroup().addTo(map);
       layerGroupRef.current = group;
@@ -352,6 +376,10 @@ export function WorkshopLocationMap({
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-full border-2 border-ink-earth bg-palm-green" />
           Làng nghề truyền thống tham khảo (Chưa kết nối nhận đặt)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-4 rounded border border-seal-red bg-palm-gold/40" />
+          Ranh giới vùng nguyên liệu Cọ Định Hóa &amp; Thái Nguyên
         </span>
       </div>
     </div>
