@@ -44,8 +44,12 @@ export function AdminShell({
       <aside className="flex shrink-0 flex-col justify-between bg-[#241A13] p-5 text-paper lg:w-64 lg:border-r lg:border-paper/10">
         <div>
           <div className="flex items-center gap-2.5 border-b border-paper/15 pb-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-seal-red font-display text-base font-bold text-paper">
-              M
+            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-paper/20 bg-paper shadow-sm">
+              <img
+                src="/images/brand-logo.jpg"
+                alt="Biểu trưng Mành Cọ Đồng Thịnh"
+                className="h-full w-full scale-[1.08] object-cover"
+              />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-[#D6C38B]">

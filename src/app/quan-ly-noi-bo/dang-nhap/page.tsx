@@ -41,8 +41,12 @@ export default function PrivateAdminLoginPage() {
       <div className="w-full max-w-md rounded-2xl border border-paper/15 bg-paper p-7 text-ink-wood shadow-2xl">
         <div className="flex items-center justify-between border-b border-ink-wood/10 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-seal-red font-display text-base font-bold text-paper">
-              M
+            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-ink-wood/15 bg-paper shadow-sm">
+              <img
+                src="/images/brand-logo.jpg"
+                alt="Biểu trưng Mành Cọ Đồng Thịnh"
+                className="h-full w-full scale-[1.08] object-cover"
+              />
             </div>
             <div>
               <div className="font-display text-lg font-bold text-ink-wood">
