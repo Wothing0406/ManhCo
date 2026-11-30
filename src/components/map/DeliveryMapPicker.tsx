@@ -51,9 +51,9 @@ export function DeliveryMapPicker({
       });
 
       const osmLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
-          attribution: "© OpenStreetMap © CARTO",
+          attribution: "© OpenStreetMap contributors",
           maxZoom: 19,
         }
       );
