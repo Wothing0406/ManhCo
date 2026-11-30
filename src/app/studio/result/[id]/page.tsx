@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { z } from "zod";
 import { prisma } from "@/server/lib/prisma";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -12,9 +13,12 @@ export default async function StudioResultPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const design = await prisma.design.findUnique({
-    where: { id },
-  });
+  const validId = z.string().uuid().safeParse(id).success;
+  const design = validId
+    ? await prisma.design.findUnique({
+        where: { id },
+      })
+    : null;
 
   return (
     <div className="flex min-h-screen flex-col">

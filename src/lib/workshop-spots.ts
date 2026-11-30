@@ -52,7 +52,7 @@ export const REFERENCE_CRAFT_VILLAGES: ReferenceVillageCluster[] = [
     commune: "Xóm Ru Nghệ, Xã Định Hóa (Đồng Thịnh cũ), Thái Nguyên",
     lat: 21.9048,
     lng: 105.6386,
-    imageUrl: "/images/heritage/cafe-palm-blind-scene.jpg",
+    imageUrl: "/images/heritage/lang-bang-dinh-hoa-aerial.jpg",
     craftHighlight: "Tuyến tham quan làng nghề hướng ra đồi chè ATK",
     description:
       "Cụm dân cư ven tuyến vào khu di tích ATK Định Hóa, nơi bảo tồn quy trình phơi nan cọ vàng rơm tự nhiên.",

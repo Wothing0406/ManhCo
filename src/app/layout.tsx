@@ -17,8 +17,6 @@ const lora = Lora({
 
 const notoSerif = Noto_Serif({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   variable: "--font-noto-serif",
 });
 

@@ -76,7 +76,7 @@ async function persistBuffer(
   const targetDir = path.join(UPLOAD_ROOT, subFolder);
   await fs.mkdir(targetDir, { recursive: true });
   await fs.writeFile(path.join(targetDir, filename), buffer);
-  return `/uploads/${subFolder}/${filename}`;
+  return `/api/uploads/${subFolder}/${filename}`;
 }
 
 export async function saveDataUrlImage(
