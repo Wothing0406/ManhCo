@@ -288,9 +288,57 @@ export function PalmBlindStudio() {
     setAttachments(atts);
   }
 
-  // Read optional ?size= or ?showcase= query param safely
+  // Read optional ?designId= / ?aiPrompt= / ?size= / ?showcase= query params safely
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
+    const designId = sp.get("designId");
+    const aiPromptParam = sp.get("aiPrompt");
+
+    if (designId) {
+      fetch(`/api/studio/designs?id=${encodeURIComponent(designId)}`)
+        .then((r) => r.json())
+        .then((j) => {
+          if (!j.success || !j.data?.design) return;
+          const d = j.data.design;
+          const cs = (d.canvasStateJson || {}) as {
+            baseColor?: SlatColorOption["code"];
+            bandColor?: SlatColorOption["code"];
+            bandStyle?: "none" | "center" | "double" | "triple";
+            woodRail?: string;
+            surfaceFinish?: "natural" | "smoked" | "oiled";
+            scenicArtworkCode?: string;
+            scenicOpacity?: number;
+            tilingPatternCode?: string;
+            motifs?: MotifPlacement[];
+            textLayers?: TextLayer[];
+            strokes?: DrawStroke[];
+            attachments?: string[];
+          };
+          if (d.sizeCode) setSizeCode(d.sizeCode);
+          if (d.widthCm) setWidthCm(d.widthCm);
+          if (d.heightCm) setHeightCm(d.heightCm);
+          if (cs.baseColor) setBaseColor(cs.baseColor);
+          if (cs.bandColor) setBandColor(cs.bandColor);
+          if (cs.bandStyle) setBandStyle(cs.bandStyle);
+          if (cs.woodRail) setWoodRail(cs.woodRail);
+          if (cs.surfaceFinish) setSurfaceFinish(cs.surfaceFinish);
+          if (cs.scenicArtworkCode) setScenicArtworkCode(cs.scenicArtworkCode);
+          if (typeof cs.scenicOpacity === "number") setScenicOpacity(cs.scenicOpacity);
+          if (cs.tilingPatternCode) setTilingPatternCode(cs.tilingPatternCode);
+          if (Array.isArray(cs.motifs)) setMotifs(cs.motifs);
+          if (Array.isArray(cs.textLayers) && cs.textLayers[0]) setTextLayer(cs.textLayers[0]);
+          if (Array.isArray(cs.strokes)) setStrokes(cs.strokes);
+          if (Array.isArray(cs.attachments)) setAttachments(cs.attachments);
+          setSlatPrepPct(100);
+          if (aiPromptParam) {
+            setShowAiBar(true);
+            setGeminiPrompt(aiPromptParam);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
     const scParam = sp.get("showcase");
     const showcase = HERO_SHOWCASE_PRESETS.find((p) => p.id === scParam);
     if (showcase) {
@@ -520,17 +568,21 @@ export function PalmBlindStudio() {
     Promise.all(
       Array.from(uniquePairs.entries()).map(async ([k, pair]) => {
         try {
-          const r = await fetch(pair.svgUrl);
-          const svgText = await r.text();
-          if (cancelled) return;
-          const tinted = svgText.replace(
-            /(#2D1F16|#000000|#000\b|currentColor)/gi,
-            pair.color
-          );
-          const encoded =
-            typeof window !== "undefined"
-              ? window.btoa(unescape(encodeURIComponent(tinted)))
-              : "";
+          let imgSrc = pair.svgUrl;
+          if (!pair.svgUrl.startsWith("data:image/")) {
+            const r = await fetch(pair.svgUrl);
+            const svgText = await r.text();
+            if (cancelled) return;
+            const tinted = svgText.replace(
+              /(#2D1F16|#000000|#000\b|currentColor)/gi,
+              pair.color
+            );
+            const encoded =
+              typeof window !== "undefined"
+                ? window.btoa(unescape(encodeURIComponent(tinted)))
+                : "";
+            imgSrc = `data:image/svg+xml;base64,${encoded}`;
+          }
           await new Promise<void>((resolve) => {
             const img = new Image();
             img.onload = () => {
@@ -540,7 +592,7 @@ export function PalmBlindStudio() {
               resolve();
             };
             img.onerror = () => resolve();
-            img.src = `data:image/svg+xml;base64,${encoded}`;
+            img.src = imgSrc;
           });
         } catch {
           // ignore
@@ -1373,8 +1425,96 @@ export function PalmBlindStudio() {
         applyRecommendationPreset(j.data.recommendation);
         setAiNote(j.data.recommendation.rationale || replyText);
       }
+      if (j.data.customSvg?.dataUrl) {
+        const newId = `ai-svg-${Date.now()}`;
+        setSlatPrepPct(100);
+        setScenicArtworkCode("NONE");
+        setBandStyle("double");
+        setMotifs([
+          {
+            id: newId,
+            code: "AI_GENERATED_SVG",
+            svgUrl: j.data.customSvg.dataUrl,
+            name: j.data.customSvg.title || "Hình AI sáng tạo",
+            color: "#2D1F16",
+            scalePct: 56,
+            rotationDeg: 0,
+            xPct: 50,
+            yPct: 43,
+          },
+        ]);
+        setSelectedMotifId(newId);
+        setSelectedLayer("motif");
+        setTextLayer((p) => ({
+          ...p,
+          xPct: 50,
+          yPct: 79,
+          orientation: "horizontal",
+          outline: true,
+          hasSealStamp: true,
+        }));
+        setAiNote(
+          `AI đã vẽ hình mới "${j.data.customSvg.title}" và tự xếp bố cục lên mặt mành! Bạn có thể kéo, chỉnh cỡ hoặc kêu AI sửa tiếp.`
+        );
+      }
     } catch {
       setErrorMsg("Chưa kết nối được Cố vấn Thiết kế, vui lòng thử lại.");
+    } finally {
+      setGeminiBusy(false);
+    }
+  }
+
+  async function handleAiDrawCustomSvg() {
+    const promptToUse = geminiPrompt.trim();
+    if (promptToUse.length < 2) {
+      setErrorMsg("Hãy nhập hình bạn muốn AI vẽ mới (VD: Cá chép hoa sen, Chùa Một Cột...).");
+      return;
+    }
+    setGeminiBusy(true);
+    setErrorMsg(null);
+    setAiNote(null);
+    try {
+      const r = await fetch("/api/ai/generate-svg", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: promptToUse }),
+      });
+      const j = await r.json();
+      if (!j.success || !j.data?.dataUrl) {
+        setErrorMsg(j.error?.message || "AI chưa vẽ được hình mới.");
+        return;
+      }
+      const newId = `ai-svg-${Date.now()}`;
+      setSlatPrepPct(100);
+      setScenicArtworkCode("NONE");
+      setMotifs((prev) => [
+        ...prev.slice(-2),
+        {
+          id: newId,
+          code: "AI_GENERATED_SVG",
+          svgUrl: j.data.dataUrl,
+          name: j.data.title || promptToUse.slice(0, 28),
+          color: "#2D1F16",
+          scalePct: 54,
+          rotationDeg: 0,
+          xPct: 50,
+          yPct: 44,
+        },
+      ]);
+      setSelectedMotifId(newId);
+      setSelectedLayer("motif");
+      setAiChatMessages((prev) => [
+        ...prev,
+        { role: "user", content: `Vẽ hình mới: ${promptToUse}` },
+        {
+          role: "assistant",
+          content: `Đã vẽ xong hình "${j.data.title}" và gắn lên mặt mành! Bạn có thể kéo chỉnh vị trí, phóng to/nhỏ hoặc bấm "Xếp đẹp" để cân chữ.`,
+        },
+      ]);
+      setGeminiPrompt("");
+      setAiNote(`AI đã vẽ hình mới "${j.data.title}" và chèn thẳng lên mành cọ.`);
+    } catch {
+      setErrorMsg("Lỗi kết nối khi nhờ AI vẽ hình mới.");
     } finally {
       setGeminiBusy(false);
     }
@@ -1683,10 +1823,20 @@ export function PalmBlindStudio() {
               type="button"
               disabled={geminiBusy}
               onClick={() => handleGeminiRecommend()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-seal-red px-4 py-2 text-xs font-bold text-paper hover:bg-ink-wood disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-seal-red px-3.5 py-2 text-xs font-bold text-paper hover:bg-ink-wood disabled:opacity-60"
             >
               <Send className="h-3.5 w-3.5" />
-              {geminiBusy ? "Đang gợi ý…" : "Gợi ý mẫu"}
+              {geminiBusy ? "Đang tạo…" : "AI Thiết Kế"}
+            </button>
+            <button
+              type="button"
+              disabled={geminiBusy}
+              onClick={handleAiDrawCustomSvg}
+              title="AI sáng tác hình vẽ vector mới theo mô tả của bạn và chèn thẳng lên mành"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-palm-deep px-3.5 py-2 text-xs font-bold text-paper hover:bg-ink-wood disabled:opacity-60"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Vẽ Hình Mới
             </button>
             <button
               type="button"

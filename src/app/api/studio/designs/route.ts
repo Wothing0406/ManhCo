@@ -19,6 +19,18 @@ import {
   estimateReferenceCraftPrice,
 } from "@/lib/domain";
 
+export async function GET(req: NextRequest) {
+  const id = req.nextUrl.searchParams.get("id")?.trim();
+  if (!id) {
+    return fail("MISSING_ID", "Thiếu mã thiết kế.", 400);
+  }
+  const design = await prisma.design.findUnique({ where: { id } }).catch(() => null);
+  if (!design) {
+    return fail("NOT_FOUND", "Không tìm thấy bản thiết kế.", 404);
+  }
+  return ok({ design });
+}
+
 export async function POST(req: NextRequest) {
   const ipHash = hashIp(getClientIp(req));
   const rate = await RateLimitService.checkAndConsume(

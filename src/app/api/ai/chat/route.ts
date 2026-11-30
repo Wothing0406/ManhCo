@@ -18,6 +18,7 @@ const chatSchema = z.object({
     .min(1)
     .max(12),
   imageBase64: z.string().optional().nullable(),
+  generateCustomSvg: z.boolean().optional().default(true),
   widthCm: z.number().int().min(20).max(200).optional().default(60),
   heightCm: z.number().int().min(20).max(250).optional().default(90),
 });
@@ -70,31 +71,51 @@ export async function POST(req: NextRequest) {
   const pyUrl = (process.env.PYTHON_BACKEND_URL || "http://127.0.0.1:8010").replace(/\/$/, "");
   let reply = "";
   let recommendation = null;
+  let customSvg: { title: string; dataUrl: string; engine: string } | null = null;
   let engine = "python-fallback";
 
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 16000);
-    const pyRes = await fetch(`${pyUrl}/api/ai/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Internal-Key": process.env.INTERNAL_API_KEY || "",
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        messages: parsed.data.messages,
-        imageBase64: parsed.data.imageBase64 || null,
-        widthCm: parsed.data.widthCm,
-        heightCm: parsed.data.heightCm,
-        trainingExamples: examples.map((ex) => ({
-          promptInput: ex.userPrompt,
-          idealOutputJson: ex.idealOutputJson,
-          score: ex.qualityScore + Math.max(0, ex.positiveVotes - ex.negativeVotes),
-        })),
-        artworks,
+    const shouldGenSvg =
+      parsed.data.generateCustomSvg &&
+      /(vẽ|ve|tạo|tao|hình|hinh|hoa|cá|ca|chim|núi|nui|rồng|rong|cây|cay|chùa|chua|tranh|mặt trời|trăng|sen|trúc|đào|mai|hạc)/i.test(
+        lastUserMsg
+      );
+
+    const [pyRes, svgRes] = await Promise.all([
+      fetch(`${pyUrl}/api/ai/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Internal-Key": process.env.INTERNAL_API_KEY || "",
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          messages: parsed.data.messages,
+          imageBase64: parsed.data.imageBase64 || null,
+          widthCm: parsed.data.widthCm,
+          heightCm: parsed.data.heightCm,
+          trainingExamples: examples.map((ex) => ({
+            promptInput: ex.userPrompt,
+            idealOutputJson: ex.idealOutputJson,
+            score: ex.qualityScore + Math.max(0, ex.positiveVotes - ex.negativeVotes),
+          })),
+          artworks,
+        }),
       }),
-    });
+      shouldGenSvg
+        ? fetch(`${pyUrl}/api/ai/generate-svg`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Internal-Key": process.env.INTERNAL_API_KEY || "",
+            },
+            signal: controller.signal,
+            body: JSON.stringify({ prompt: lastUserMsg }),
+          }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
     clearTimeout(timer);
     if (pyRes.ok) {
       const pyJson = (await pyRes.json()) as {
@@ -106,6 +127,19 @@ export async function POST(req: NextRequest) {
         engine = pyJson.data.engine || engine;
         const val = designRecommendationSchema.safeParse(pyJson.data.recommendation);
         if (val.success) recommendation = val.data;
+      }
+    }
+    if (svgRes && svgRes.ok) {
+      const svgJson = (await svgRes.json()) as {
+        success?: boolean;
+        data?: { title?: string; dataUrl?: string; engine?: string };
+      };
+      if (svgJson.success && svgJson.data?.dataUrl) {
+        customSvg = {
+          title: svgJson.data.title || lastUserMsg.slice(0, 32),
+          dataUrl: svgJson.data.dataUrl,
+          engine: svgJson.data.engine || "gemini-svg",
+        };
       }
     }
   } catch {
@@ -142,6 +176,7 @@ export async function POST(req: NextRequest) {
     logId,
     reply,
     recommendation,
+    customSvg,
     engine,
   });
   if (isNew) attachGuestCookie(res, guestSessionId);

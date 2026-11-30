@@ -13,6 +13,9 @@ import {
   Image as ImageIcon,
   CheckCircle2,
   Layers,
+  Sparkles,
+  Heart,
+  Share2,
 } from "lucide-react";
 
 const PalmBlindR3FScene = dynamic(
@@ -47,6 +50,43 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [aiRevisePrompt, setAiRevisePrompt] = useState("");
+  const [savedMemoryMsg, setSavedMemoryMsg] = useState<string | null>(null);
+
+  function handleSaveMemory() {
+    try {
+      const key = "manhco_saved_memories_v1";
+      const prev = JSON.parse(localStorage.getItem(key) || "[]") as Array<{
+        id: string;
+        size: string;
+        url: string;
+        savedAt: string;
+      }>;
+      const next = [
+        {
+          id: design.id,
+          size: `${design.widthCm}x${design.heightCm}cm`,
+          url: window.location.href,
+          savedAt: new Date().toISOString(),
+        },
+        ...prev.filter((x) => x.id !== design.id),
+      ].slice(0, 20);
+      localStorage.setItem(key, JSON.stringify(next));
+      navigator.clipboard?.writeText(window.location.href).catch(() => {});
+      setSavedMemoryMsg("Đã lưu tác phẩm vào Bộ sưu tập kỷ niệm & sao chép link chia sẻ!");
+    } catch {
+      setSavedMemoryMsg("Đã sao chép đường dẫn tác phẩm để lưu giữ kỷ niệm.");
+    }
+  }
+
+  function handleReviseWithAi(e: React.FormEvent) {
+    e.preventDefault();
+    const q = aiRevisePrompt.trim();
+    const target = q
+      ? `/studio?designId=${encodeURIComponent(design.id)}&aiPrompt=${encodeURIComponent(q)}`
+      : `/studio?designId=${encodeURIComponent(design.id)}`;
+    router.push(target);
+  }
 
   const runs = Array.isArray(design.slatRleJson) ? design.slatRleJson : [];
   const att = Array.isArray(design.canvasStateJson?.attachments)
@@ -94,35 +134,60 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <a
             href={design.proceduralPreviewUrl}
             download={`manh-co-dong-thinh-${design.widthCm}x${design.heightCm}.png`}
-            className="inline-flex items-center gap-2 rounded-md border border-ink-wood/25 bg-paper px-4 py-2.5 text-sm font-semibold text-ink-wood hover:bg-linen"
+            className="inline-flex items-center gap-2 rounded-md border border-ink-wood/25 bg-paper px-3.5 py-2 text-xs font-semibold text-ink-wood hover:bg-linen sm:text-sm"
           >
             <Download className="h-4 w-4 text-seal-red" />
-            Tải ảnh thành phẩm (PNG)
+            Tải ảnh (PNG)
           </a>
 
+          <button
+            type="button"
+            onClick={handleSaveMemory}
+            className="inline-flex items-center gap-1.5 rounded-md border border-palm-deep/35 bg-palm-green/15 px-3.5 py-2 text-xs font-semibold text-palm-deep hover:bg-palm-green/25 sm:text-sm"
+          >
+            <Heart className="h-4 w-4" />
+            Lưu giữ kỷ niệm
+          </button>
+
           <Link
-            href="/studio"
-            className="inline-flex items-center gap-2 rounded-md border border-ink-wood/25 bg-linen px-4 py-2.5 text-sm font-semibold text-ink-wood hover:bg-palm-gold/30"
+            href={`/studio?designId=${encodeURIComponent(design.id)}`}
+            className="inline-flex items-center gap-2 rounded-md border border-ink-wood/25 bg-linen px-3.5 py-2 text-xs font-semibold text-ink-wood hover:bg-palm-gold/30 sm:text-sm"
           >
             <RotateCcw className="h-4 w-4" />
-            Thiết kế mẫu khác
+            Chỉnh lại trong Studio
           </Link>
 
           <button
             type="button"
             disabled={adding}
             onClick={handleOrderNow}
-            className="inline-flex items-center gap-2 rounded-md bg-seal-red px-6 py-2.5 text-sm font-bold text-paper hover:bg-ink-wood disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-seal-red px-5 py-2 text-xs font-bold text-paper hover:bg-ink-wood disabled:opacity-50 sm:text-sm"
           >
             <ShoppingBag className="h-4 w-4" />
             {adding ? "Đang chuyển…" : "Mua hàng / Đặt xưởng làm"}
           </button>
         </div>
       </div>
+
+      {savedMemoryMsg && (
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-md border border-palm-deep/30 bg-palm-green/15 px-4 py-2.5 text-xs font-semibold text-palm-deep">
+          <span className="flex items-center gap-1.5">
+            <Share2 className="h-4 w-4 shrink-0" />
+            {savedMemoryMsg}
+          </span>
+          <a
+            href={design.proceduralPreviewUrl}
+            download={`ky-niem-manh-co-${design.widthCm}x${design.heightCm}.png`}
+            className="underline"
+          >
+            Tải về máy
+          </a>
+        </div>
+      )}
 
       {err && (
         <div className="mb-4 rounded-md bg-seal-red/10 p-3 text-sm text-seal-red">
@@ -204,6 +269,30 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
                 </dd>
               </div>
             </dl>
+          </div>
+
+          <div className="rounded-lg border border-ink-wood/15 bg-paper p-5">
+            <h2 className="flex items-center gap-1.5 font-display text-base font-bold text-ink-wood">
+              <Sparkles className="h-4 w-4 text-seal-red" />
+              Chưa ưng ý? Kêu AI chỉnh lại mẫu này
+            </h2>
+            <p className="mt-1 text-xs text-ink-earth">
+              Nhập điều bạn muốn sửa (màu nan, vẽ thêm hình mới, đổi chữ...) để quay lại Studio và nhờ AI chỉnh tiếp trên chính tác phẩm này.
+            </p>
+            <form onSubmit={handleReviseWithAi} className="mt-3 flex gap-2">
+              <input
+                value={aiRevisePrompt}
+                onChange={(e) => setAiRevisePrompt(e.target.value)}
+                placeholder="VD: Vẽ thêm hoa sen, đổi chữ sang dọc đỏ son..."
+                className="flex-1 rounded-md border border-ink-wood/20 bg-linen/50 px-3 py-2 text-xs text-ink-wood"
+              />
+              <button
+                type="submit"
+                className="shrink-0 rounded-md bg-ink-wood px-3.5 py-2 text-xs font-bold text-paper hover:bg-seal-red"
+              >
+                Chỉnh tiếp
+              </button>
+            </form>
           </div>
 
           <div className="rounded-lg border border-ink-wood/15 bg-paper p-6">

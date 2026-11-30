@@ -829,6 +829,89 @@ def send_email(req: SendEmailRequest) -> dict[str, Any]:
         return fail("SMTP_SEND_FAILED", f"Không gửi được Gmail: {exc}")
 
 
+class GenerateSvgRequest(BaseModel):
+    prompt: str = Field(..., min_length=2, max_length=600)
+    styleHint: str = "Tranh khắc gỗ / thủy mặc mành cọ Việt Nam"
+
+
+def _sanitize_svg_markup(raw_svg: str) -> str | None:
+    m = re.search(r"<svg\b[^>]*>[\s\S]*?</svg>", raw_svg, flags=re.IGNORECASE)
+    if not m:
+        return None
+    svg = m.group(0)
+    # Strip executable/dangerous elements and attributes
+    svg = re.sub(r"<\s*(script|foreignObject|iframe|object|embed)[^>]*>[\s\S]*?<\s*/\s*\1\s*>", "", svg, flags=re.IGNORECASE)
+    svg = re.sub(r"\son[a-z]+\s*=\s*(['\"]).*?\1", "", svg, flags=re.IGNORECASE)
+    svg = re.sub(r"javascript:", "", svg, flags=re.IGNORECASE)
+    if 'viewBox' not in svg and 'viewbox' not in svg.lower():
+        svg = re.sub(r"<svg\b", '<svg viewBox="0 0 400 400"', svg, count=1, flags=re.IGNORECASE)
+    return svg
+
+
+def _fallback_procedural_svg(prompt: str) -> str:
+    p = _strip_accents(prompt.lower())
+    if any(k in p for k in ("sen", "lotus", "chua", "thien")):
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">'
+            '<circle cx="200" cy="145" r="56" fill="#D6C38B" opacity="0.45"/>'
+            '<path d="M200 110 C225 150 235 190 200 235 C165 190 175 150 200 110 Z" fill="#8B261D" fill-opacity="0.82" stroke="#2D1F16" stroke-width="4"/>'
+            '<path d="M165 138 C135 170 140 212 195 235 C175 195 175 162 165 138 Z" fill="#9B3528" fill-opacity="0.72" stroke="#2D1F16" stroke-width="3.5"/>'
+            '<path d="M235 138 C265 170 260 212 205 235 C225 195 225 162 235 138 Z" fill="#9B3528" fill-opacity="0.72" stroke="#2D1F16" stroke-width="3.5"/>'
+            '<path d="M105 245 Q200 280 295 245 Q245 305 200 295 Q155 305 105 245 Z" fill="#4A5D23" fill-opacity="0.8" stroke="#2D1F16" stroke-width="4"/>'
+            '<path d="M200 295 L200 355" stroke="#2D1F16" stroke-width="6" stroke-linecap="round"/>'
+            '<path d="M90 340 Q200 320 310 340" stroke="#3B4D4B" stroke-width="4" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    if any(k in p for k in ("ca", "chep", "song", "nuoc", "ho")):
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">'
+            '<circle cx="290" cy="110" r="44" fill="#8B261D" fill-opacity="0.82"/>'
+            '<path d="M110 210 Q190 130 275 195 Q215 245 110 210 Z" fill="#9B3528" fill-opacity="0.85" stroke="#2D1F16" stroke-width="4"/>'
+            '<path d="M110 210 L65 175 L82 210 L65 245 Z" fill="#D6C38B" stroke="#2D1F16" stroke-width="4"/>'
+            '<circle cx="240" cy="192" r="5" fill="#FAF8F2"/>'
+            '<path d="M70 285 Q135 255 200 285 T330 285" stroke="#3B4D4B" stroke-width="5" stroke-linecap="round"/>'
+            '<path d="M95 318 Q155 292 215 318 T315 318" stroke="#4A5D23" stroke-width="4" stroke-linecap="round"/>'
+            '</svg>'
+        )
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">'
+        '<circle cx="275" cy="115" r="45" fill="#8B261D" fill-opacity="0.85"/>'
+        '<path d="M40 275 L145 145 L220 225 L295 160 L365 275 Z" fill="#4A5D23" fill-opacity="0.72" stroke="#2D1F16" stroke-width="4.5" stroke-linejoin="round"/>'
+        '<path d="M110 275 Q205 220 315 275" stroke="#D6C38B" stroke-width="6" stroke-linecap="round"/>'
+        '<path d="M60 315 Q160 285 260 315 T350 315" stroke="#3B4D4B" stroke-width="4.5" stroke-linecap="round"/>'
+        '<path d="M145 115 Q160 100 175 115 Q190 100 205 115" stroke="#2D1F16" stroke-width="3.5" stroke-linecap="round"/>'
+        '</svg>'
+    )
+
+
+@app.post("/api/ai/generate-svg")
+async def ai_generate_svg(req: GenerateSvgRequest) -> dict[str, Any]:
+    prompt_inst = (
+        "Bạn là họa sĩ vẽ tranh khắc gỗ & thủy mặc truyền thống Việt Nam.\n"
+        "Hãy vẽ MỘT hình minh họa vector SVG mới (nền trong suốt, KHÔNG chèn thẻ <script> hay chữ text phức tạp) "
+        "để in lên mành cọ thủ công theo mô tả sau.\n"
+        "Yêu cầu kỹ thuật:\n"
+        "- viewBox=\"0 0 400 400\", từ 8 đến 22 phần tử (<path>, <circle>, <ellipse>) nét đậm >= 3.5px.\n"
+        "- Bảng màu tự nhiên: mực nâu #2D1F16, đỏ son #8B261D, xanh rêu #4A5D23, vàng rơm #D6C38B, chàm #3B4D4B.\n"
+        "- Chỉ trả về JSON: {\"title\": \"Tên ngắn tiếng Việt\", \"svg\": \"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'>...</svg>\"}\n\n"
+        f"Mô tả cần vẽ: {req.prompt}\nPhong cách: {req.styleHint}"
+    )
+    parsed, model_used = await _call_gemini_json([{"text": prompt_inst}], temperature=0.6)
+    svg_clean = _sanitize_svg_markup(str(parsed.get("svg", ""))) if parsed else None
+    title = str(parsed.get("title") or req.prompt[:32]).strip() if parsed else req.prompt[:32]
+    engine = f"gemini-svg-{model_used}" if svg_clean and model_used else "procedural-svg-fallback"
+    if not svg_clean:
+        svg_clean = _fallback_procedural_svg(req.prompt)
+
+    b64 = base64.b64encode(svg_clean.encode("utf-8")).decode("ascii")
+    return ok({
+        "title": title,
+        "svgMarkup": svg_clean,
+        "dataUrl": f"data:image/svg+xml;base64,{b64}",
+        "engine": engine,
+    })
+
+
 @app.post("/api/production/slat-metrics")
 def compute_slat_metrics(req: SlatMetricsRequest) -> dict[str, Any]:
     slat_count = max(32, round(req.heightCm / 0.31))
