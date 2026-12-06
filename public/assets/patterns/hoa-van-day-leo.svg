@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <g stroke="#2D1F16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Classic symmetrical corner & diamond brocade ornament -->
+    <rect x="44" y="44" width="232" height="232" rx="14" stroke-dasharray="10 6" stroke-width="2.4"/>
+    <polygon points="160,54 266,160 160,266 54,160" fill="#2D1F16" fill-opacity="0.1"/>
+    <polygon points="160,96 224,160 160,224 96,160" fill="#2D1F16" fill-opacity="0.14"/>
+    <circle cx="160" cy="160" r="20" fill="#2D1F16" fill-opacity="0.22"/>
+    <!-- Vine scrolls at 4 cardinal points -->
+    <path d="M160 54 C144 36, 120 42, 124 62 M160 54 C176 36, 200 42, 196 62"/>
+    <path d="M160 266 C144 284, 120 278, 124 258 M160 266 C176 284, 200 278, 196 258"/>
+    <path d="M54 160 C36 144, 42 120, 62 124 M54 160 C36 176, 42 200, 62 196"/>
+    <path d="M266 160 C284 144, 278 120, 258 124 M266 160 C284 176, 278 200, 258 196"/>
+  </g>
+</svg>

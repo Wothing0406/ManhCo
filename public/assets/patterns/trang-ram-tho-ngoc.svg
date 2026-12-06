@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <g stroke="#2D1F16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Full Mid-Autumn Moon -->
+    <circle cx="160" cy="148" r="96" fill="#2D1F16" fill-opacity="0.12"/>
+    <!-- Jade Rabbit silhouette resting under the moon -->
+    <path d="M138 208 C134 186, 146 168, 166 168 C184 168, 198 182, 198 202 C198 214, 188 220, 174 220 L146 220 Z" fill="#2D1F16" fill-opacity="0.22"/>
+    <circle cx="188" cy="158" r="16" fill="#2D1F16" fill-opacity="0.22"/>
+    <ellipse cx="182" cy="132" rx="6" ry="18" transform="rotate(-12 182 132)" fill="#2D1F16" fill-opacity="0.22"/>
+    <ellipse cx="194" cy="134" rx="5.5" ry="17" transform="rotate(14 194 134)" fill="#2D1F16" fill-opacity="0.22"/>
+    <circle cx="136" cy="204" r="7" fill="#2D1F16" fill-opacity="0.22"/>
+    <!-- Drifting Mid-Autumn clouds -->
+    <path d="M52 108 H108 C118 108, 124 98, 116 90 C108 84, 96 90, 92 94 C86 84, 68 84, 64 96" stroke-width="3"/>
+    <path d="M206 236 H268 C278 236, 282 224, 272 218 C264 214, 254 220, 250 222 C242 212, 224 214, 220 226" stroke-width="3"/>
+    <!-- Twinkling stars -->
+    <path d="M96 62 V74 M90 68 H102" stroke-width="2.4"/>
+    <path d="M244 82 V94 M238 88 H250" stroke-width="2.4"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <g stroke="#2D1F16" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Layered chrysanthemum petals -->
+    <g transform="translate(160,124)">
+      <ellipse cx="0" cy="-42" rx="10" ry="24" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(45)" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(90)" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(135)" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(180)" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(225)" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(270)" fill="#2D1F16" fill-opacity="0.13"/>
+      <ellipse cx="0" cy="-42" rx="10" ry="24" transform="rotate(315)" fill="#2D1F16" fill-opacity="0.13"/>
+      <circle cx="0" cy="0" r="18" fill="#2D1F16" fill-opacity="0.24"/>
+    </g>
+    <!-- Stem and carved botanical leaves -->
+    <path d="M160 186 C158 220, 160 256, 160 288" stroke-width="4"/>
+    <path d="M160 226 C126 206, 86 208, 72 228 C98 244, 134 244, 160 226 Z" fill="#2D1F16" fill-opacity="0.18"/>
+    <path d="M160 248 C196 226, 234 228, 248 248 C222 266, 186 266, 160 248 Z" fill="#2D1F16" fill-opacity="0.18"/>
+  </g>
+</svg>

@@ -155,6 +155,9 @@ export function PalmBlindStudio() {
   const [customArtExtractBg, setCustomArtExtractBg] = useState(true);
   const [uploadingArt, setUploadingArt] = useState(false);
   const [patternSearchQuery, setPatternSearchQuery] = useState("");
+  const [charmCategory, setCharmCategory] = useState<
+    "all" | "tet" | "trungthu" | "hoala" | "hoavan"
+  >("all");
   const [studioWorkshops, setStudioWorkshops] = useState<WorkshopCardItem[]>([]);
   const [selectedStudioWorkshopId, setSelectedStudioWorkshopId] = useState<string>("");
   const [assemblyMode, setAssemblyMode] = useState<AssemblyKitMode>("DIY_KIT");
@@ -3352,9 +3355,38 @@ export function PalmBlindStudio() {
                     )}
                   </div>
 
+                  {/* Charm Category Filter Tabs: Tết, Trung Thu, Hoa & Lá Hẹ, Hoa Văn */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: "all", label: `Tất cả (${MOTIFS.length})` },
+                      { id: "tet", label: "Decor Tết" },
+                      { id: "trungthu", label: "Trung Thu" },
+                      { id: "hoala", label: "Hoa & Lá Hẹ" },
+                      { id: "hoavan", label: "Hoa Văn Cổ" },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() =>
+                          setCharmCategory(cat.id as typeof charmCategory)
+                        }
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          charmCategory === cat.id
+                            ? "border-seal-red bg-seal-red text-paper"
+                            : "border-ink-wood/20 bg-paper text-ink-wood hover:border-seal-red/50"
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Click to ADD another motif layer onto the blind */}
-                  <div className="space-y-1.5">
+                  <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
                     {MOTIFS.filter((m) => {
+                      if (charmCategory !== "all" && m.category !== charmCategory) {
+                        return false;
+                      }
                       const q = patternSearchQuery
                         .normalize("NFD")
                         .replace(/[\u0300-\u036f]/g, "")
@@ -3380,8 +3412,8 @@ export function PalmBlindStudio() {
                             code: m.code,
                             svgUrl: m.svgUrl,
                             name: m.name,
-                            color: selectedMotif?.color || "#2D1F16",
-                            scalePct: 46,
+                            color: m.defaultColor || selectedMotif?.color || "#2D1F16",
+                            scalePct: 42,
                             rotationDeg: 0,
                             xPct: Math.max(20, Math.min(80, 50 + offset)),
                             yPct: Math.max(20, Math.min(78, 36 + (motifs.length % 3) * 16)),

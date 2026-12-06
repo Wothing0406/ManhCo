@@ -41,12 +41,16 @@ export interface AttachmentOption {
   addonPrice: number;
 }
 
+export type MotifCategory = "tet" | "trungthu" | "hoala" | "hoavan";
+
 export interface MotifOption {
   code: string;
   name: string;
   svgUrl: string;
   culturalOrigin: string;
   addonPrice: number;
+  category?: MotifCategory;
+  defaultColor?: string;
 }
 
 export interface InkColorOption {
@@ -256,11 +260,102 @@ export const SCENIC_ARTWORKS: ScenicArtworkOption[] = [
 
 export const MOTIFS: MotifOption[] = [
   {
+    code: "CANH_DAO_TET",
+    name: "Cành Đào Phai Ngày Tết",
+    svgUrl: "/assets/patterns/canh-dao-tet.svg",
+    culturalOrigin: "Decor Tết Nguyên Đán — Charm gỗ khắc nổi sơn đỏ son",
+    addonPrice: 45000,
+    category: "tet",
+    defaultColor: "#8B261D",
+  },
+  {
+    code: "CANH_MAI_VANG_TET",
+    name: "Cành Mai Vàng & Khánh Chúc Tết",
+    svgUrl: "/assets/patterns/canh-mai-vang-tet.svg",
+    culturalOrigin: "Decor Tết Tài Lộc — Hoa mai 5 cánh kèm thẻ chúc phúc",
+    addonPrice: 45000,
+    category: "tet",
+    defaultColor: "#B8860B",
+  },
+  {
+    code: "LONG_DEN_TET_DO",
+    name: "Đèn Lồng Đỏ & Đồng Tiền Tết",
+    svgUrl: "/assets/patterns/long-den-tet.svg",
+    culturalOrigin: "Decor Tết sum vầy — Treo đôi hai bên góc mành",
+    addonPrice: 40000,
+    category: "tet",
+    defaultColor: "#8B261D",
+  },
+  {
+    code: "BANH_CHUNG_PHAO_TET",
+    name: "Bánh Chưng & Dây Khánh May Mắn",
+    svgUrl: "/assets/patterns/banh-chung-khanh-tet.svg",
+    culturalOrigin: "Decor Tết truyền thống — Charm gỗ bánh chưng lá dong",
+    addonPrice: 45000,
+    category: "tet",
+    defaultColor: "#4A5D23",
+  },
+  {
+    code: "DEN_ONG_SAO",
+    name: "Đèn Ông Sao 5 Cánh Trung Thu",
+    svgUrl: "/assets/patterns/den-ong-sao.svg",
+    culturalOrigin: "Decor mùa Trung Thu — Rước đèn đêm Rằm tháng Tám",
+    addonPrice: 40000,
+    category: "trungthu",
+    defaultColor: "#B8860B",
+  },
+  {
+    code: "TRANG_RAM_THO_NGOC",
+    name: "Trăng Rằm & Thỏ Ngọc Mây Trời",
+    svgUrl: "/assets/patterns/trang-ram-tho-ngoc.svg",
+    culturalOrigin: "Decor mùa Trung Thu — Trăng tròn đoàn viên & thỏ ngọc",
+    addonPrice: 45000,
+    category: "trungthu",
+    defaultColor: "#B8860B",
+  },
+  {
+    code: "CA_CHEP_TRONG_TRANG",
+    name: "Cá Chép Trông Trăng Đêm Rằm",
+    svgUrl: "/assets/patterns/ca-chep-trung-thu.svg",
+    culturalOrigin: "Decor mùa Trung Thu — Đèn cá chép cổ truyền",
+    addonPrice: 45000,
+    category: "trungthu",
+    defaultColor: "#8B261D",
+  },
+  {
+    code: "HOA_CANH_LA_HE",
+    name: "Khóm Hoa & Cành Lá Hẹ Thanh Mảnh",
+    svgUrl: "/assets/patterns/hoa-canh-la-he.svg",
+    culturalOrigin: "Hoa cành lá tự nhiên — Lá hẹ vươn mềm & chùm hoa trắng",
+    addonPrice: 40000,
+    category: "hoala",
+    defaultColor: "#4A5D23",
+  },
+  {
+    code: "CUM_HOA_CUC_CANH_LA",
+    name: "Cụm Hoa Cúc & Lá Dài Thủ Công",
+    svgUrl: "/assets/patterns/cum-hoa-cuc-la.svg",
+    culturalOrigin: "Hoa cành lá tự nhiên — Cúc thu thanh tao hợp phòng trà",
+    addonPrice: 40000,
+    category: "hoala",
+    defaultColor: "#B8860B",
+  },
+  {
+    code: "HOA_VAN_DAY_LEO_TAY",
+    name: "Hoa Văn Dây Leo & Quả Trám Cổ",
+    svgUrl: "/assets/patterns/hoa-van-day-leo.svg",
+    culturalOrigin: "Hoa văn trang trí — Khung đối xứng viền mành cọ",
+    addonPrice: 40000,
+    category: "hoavan",
+    defaultColor: "#2D1F16",
+  },
+  {
     code: "DOI_CHE_DINH_HOA",
     name: "Đồi chè & Rừng cọ Định Hóa",
     svgUrl: "/stencils/doi-che-rung-co-dinh-hoa.svg",
     culturalOrigin: "Chiến khu ATK Định Hóa — Thái Nguyên",
     addonPrice: 45000,
+    category: "hoavan",
   },
   {
     code: "DAN_TINH_NHA_SAN",
@@ -268,6 +363,7 @@ export const MOTIFS: MotifOption[] = [
     svgUrl: "/stencils/dan-tinh-nha-san-tay.svg",
     culturalOrigin: "Di sản Hát Then Đàn Tính dân tộc Tày/Nùng",
     addonPrice: 55000,
+    category: "hoavan",
   },
   {
     code: "THO_CAM_HOA_SEN",
@@ -275,6 +371,7 @@ export const MOTIFS: MotifOption[] = [
     svgUrl: "/stencils/tho-cam-hoa-sen-atk.svg",
     culturalOrigin: "Đường diềm quả trám thổ cẩm Đồng Thịnh",
     addonPrice: 45000,
+    category: "hoavan",
   },
   {
     code: "TRONG_DONG_DONG_SON",
@@ -282,6 +379,7 @@ export const MOTIFS: MotifOption[] = [
     svgUrl: "/assets/patterns/trong-dong-dong-son.svg",
     culturalOrigin: "Hoa văn di sản Đông Sơn Việt Nam",
     addonPrice: 60000,
+    category: "hoavan",
   },
   {
     code: "CHIM_LAC_VIET",
@@ -289,20 +387,25 @@ export const MOTIFS: MotifOption[] = [
     svgUrl: "/assets/patterns/chim-lac-viet.svg",
     culturalOrigin: "Biểu tượng Chim Lạc văn hóa Lạc Việt",
     addonPrice: 45000,
+    category: "hoavan",
   },
   {
     code: "HOA_SEN_THANH_CAO",
     name: "Đóa Sen Thanh Cao",
     svgUrl: "/assets/patterns/hoa-sen-thanh-cao.svg",
-    culturalOrigin: "Khắc nét hoa sen truyền thống Việt",
+    culturalOrigin: "Hoa cành tự nhiên — Hoa sen truyền thống Việt",
     addonPrice: 40000,
+    category: "hoala",
+    defaultColor: "#8B261D",
   },
   {
     code: "CANH_TRUC_QUAN_TU",
     name: "Cành Trúc & Lá Tre Thủy Mặc",
     svgUrl: "/assets/patterns/canh-truc-quan-tu.svg",
-    culturalOrigin: "Họa tiết trúc quân tử thư phòng",
+    culturalOrigin: "Hoa cành tự nhiên — Trúc quân tử phòng trà",
     addonPrice: 40000,
+    category: "hoala",
+    defaultColor: "#4A5D23",
   },
   {
     code: "VAN_MAY_CO_TRUYEN",
@@ -310,6 +413,7 @@ export const MOTIFS: MotifOption[] = [
     svgUrl: "/assets/patterns/van-may-co-truyen.svg",
     culturalOrigin: "Đường vân mây lành kiến trúc cổ",
     addonPrice: 35000,
+    category: "hoavan",
   },
 ];
 

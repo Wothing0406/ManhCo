@@ -1,9 +1,12 @@
+import fs from "fs";
+import path from "path";
 import { describe, it, expect } from "vitest";
 import {
   buildSlatRle,
   computeBlindMetrics,
   estimateReferenceCraftPrice,
   estimateWorkshopPrice,
+  MOTIFS,
 } from "@/lib/domain";
 import {
   isValidVnMobilePhone,
@@ -170,5 +173,15 @@ describe("Mành Cọ Đồng Thịnh Domain & Anti-Spam Validators", () => {
       reasonNote: "Xưởng báo thiếu nan chàm",
     });
     expect(parsedAdjust.success).toBe(true);
+
+    // Verify all seasonal & botanical 3D decor charms resolve to real local SVGs
+    expect(MOTIFS.some((m) => m.category === "tet")).toBe(true);
+    expect(MOTIFS.some((m) => m.category === "trungthu")).toBe(true);
+    expect(MOTIFS.some((m) => m.category === "hoala")).toBe(true);
+    expect(MOTIFS.some((m) => m.code === "HOA_CANH_LA_HE")).toBe(true);
+    for (const m of MOTIFS) {
+      const abs = path.join(process.cwd(), "public", m.svgUrl.replace(/^\//, ""));
+      expect(fs.existsSync(abs)).toBe(true);
+    }
   });
 });
