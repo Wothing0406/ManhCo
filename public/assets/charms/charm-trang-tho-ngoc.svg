@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="moonGold" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFF5BD"/>
+      <stop offset="100%" stop-color="#E4B343"/>
+    </radialGradient>
+  </defs>
+  <!-- Top eyelet -->
+  <circle cx="120" cy="19" r="9" fill="#FAF5E6" stroke="#C59632" stroke-width="4"/>
+  <!-- Wooden medallion rim + Full Harvest Moon -->
+  <circle cx="120" cy="124" r="88" fill="#2A3E52" stroke="#C59632" stroke-width="6"/>
+  <circle cx="120" cy="118" r="64" fill="url(#moonGold)"/>
+  <!-- Carved ivory Jade Rabbit silhouette -->
+  <path d="M98 158 C95 140, 108 128, 124 128 C138 128, 148 138, 148 152 C148 162, 140 166, 128 166 L104 166 Z" fill="#FAF6EA" stroke="#8F6B30" stroke-width="2"/>
+  <circle cx="140" cy="120" r="13" fill="#FAF6EA" stroke="#8F6B30" stroke-width="2"/>
+  <ellipse cx="136" cy="100" rx="4.5" ry="14" transform="rotate(-12 136 100)" fill="#FAF6EA" stroke="#8F6B30" stroke-width="2"/>
+  <ellipse cx="146" cy="102" rx="4" ry="13" transform="rotate(14 146 102)" fill="#FAF6EA" stroke="#8F6B30" stroke-width="2"/>
+  <circle cx="96" cy="156" r="5.5" fill="#FAF6EA" stroke="#8F6B30" stroke-width="2"/>
+  <!-- Mid-Autumn Clouds -->
+  <path d="M52 162 H102 C110 162, 114 152, 106 148 C100 144, 92 148, 88 150 C82 142, 66 144, 64 154 Z" fill="#FAF3DF" stroke="#8F6B30" stroke-width="1.8"/>
+  <path d="M148 176 H194 C202 176, 204 168, 198 164 C192 162, 184 166, 180 168 C174 160, 160 162, 158 170 Z" fill="#FAF3DF" stroke="#8F6B30" stroke-width="1.8"/>
+</svg>

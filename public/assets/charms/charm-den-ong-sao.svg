@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="starRed" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#FF784F"/>
+      <stop offset="100%" stop-color="#C9281D"/>
+    </radialGradient>
+  </defs>
+  <!-- Bamboo hoop & top eyelet -->
+  <circle cx="120" cy="18" r="8.5" fill="#FAF5E6" stroke="#C59632" stroke-width="4"/>
+  <circle cx="120" cy="116" r="84" fill="#FDF2CE" stroke="#8C5E2A" stroke-width="7"/>
+  <!-- 5-point Mid-Autumn Star Lantern -->
+  <polygon points="120,34 142,88 200,90 154,126 170,182 120,148 70,182 86,126 40,90 98,88" fill="url(#starRed)" stroke="#EBC148" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Bamboo rib highlights -->
+  <line x1="120" y1="36" x2="120" y2="148" stroke="#FFE89C" stroke-width="2.2" opacity="0.8"/>
+  <line x1="42" y1="90" x2="154" y2="126" stroke="#FFE89C" stroke-width="2.2" opacity="0.8"/>
+  <line x1="198" y1="90" x2="86" y2="126" stroke="#FFE89C" stroke-width="2.2" opacity="0.8"/>
+  <circle cx="120" cy="114" r="14" fill="#F8D254" stroke="#8C5E2A" stroke-width="2.5"/>
+  <!-- Bamboo handle stick -->
+  <rect x="115" y="198" width="10" height="32" rx="4" fill="#A97437" stroke="#5A3918" stroke-width="2"/>
+</svg>

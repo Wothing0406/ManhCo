@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Carved arch wood plaque -->
+  <circle cx="120" cy="18" r="9" fill="#FAF5E6" stroke="#C59632" stroke-width="4"/>
+  <rect x="44" y="34" width="152" height="176" rx="76" fill="#F2E2BA" stroke="#6B4423" stroke-width="5"/>
+  <!-- Stem & carved autumn leaves -->
+  <path d="M120 120 L120 198" stroke="#4D742D" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M120 156 C94 142, 68 144, 58 158 C78 172, 102 172, 120 156 Z" fill="#5F8D3B" stroke="#36521D" stroke-width="2"/>
+  <path d="M120 172 C146 158, 172 160, 182 174 C162 188, 138 188, 120 172 Z" fill="#5F8D3B" stroke="#36521D" stroke-width="2"/>
+  <!-- Multi-petal golden chrysanthemum -->
+  <g transform="translate(120,98)">
+    <ellipse cx="0" cy="-30" rx="8" ry="18" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(45)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(90)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(135)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(180)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(225)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(270)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <ellipse cx="0" cy="-30" rx="8" ry="18" transform="rotate(315)" fill="#F2C23B" stroke="#9B6C16" stroke-width="1.8"/>
+    <circle cx="0" cy="0" r="14" fill="#BA641D" stroke="#7A3E0E" stroke-width="2"/>
+  </g>
+</svg>

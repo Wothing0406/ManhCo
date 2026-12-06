@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="lanternGlow" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FF6B4A"/>
+      <stop offset="100%" stop-color="#9E1C14"/>
+    </radialGradient>
+  </defs>
+  <!-- Hanging ring & cord -->
+  <circle cx="120" cy="20" r="9" fill="none" stroke="#D4A438" stroke-width="4.5"/>
+  <line x1="120" y1="29" x2="120" y2="50" stroke="#D4A438" stroke-width="4"/>
+  <!-- 3D Lantern Body -->
+  <ellipse cx="120" cy="112" rx="64" ry="56" fill="url(#lanternGlow)" stroke="#5E150F" stroke-width="4"/>
+  <ellipse cx="120" cy="112" rx="38" ry="56" fill="none" stroke="#F4C752" stroke-width="2.2" opacity="0.75"/>
+  <ellipse cx="120" cy="112" rx="16" ry="56" fill="none" stroke="#F4C752" stroke-width="2" opacity="0.75"/>
+  <!-- Gold coin medallion on center -->
+  <circle cx="120" cy="112" r="21" fill="#F2C84B" stroke="#7A5113" stroke-width="2.5"/>
+  <rect x="113" y="105" width="14" height="14" fill="#9E1C14" stroke="#7A5113" stroke-width="1.5"/>
+  <!-- Wood & gold top/bottom caps -->
+  <rect x="92" y="48" width="56" height="14" rx="4" fill="#4A2E1A" stroke="#D4A438" stroke-width="2.5"/>
+  <rect x="92" y="162" width="56" height="14" rx="4" fill="#4A2E1A" stroke="#D4A438" stroke-width="2.5"/>
+  <!-- Lucky tassel -->
+  <circle cx="120" cy="184" r="6.5" fill="#D4A438"/>
+  <path d="M110 190 L106 224 M120 190 L120 228 M130 190 L134 224" stroke="#C8291E" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <!-- Wooden charm backing diamond + eyelet -->
+  <circle cx="120" cy="22" r="9.5" fill="#FAF5E6" stroke="#C79834" stroke-width="4.5"/>
+  <rect x="44" y="46" width="152" height="152" rx="18" transform="rotate(6 120 122)" fill="#F3E2B8" stroke="#6B4423" stroke-width="4.5"/>
+  <!-- Banh Chung green banana-leaf 3D charm -->
+  <rect x="64" y="68" width="112" height="106" rx="12" fill="#4F8A3D" stroke="#2D5620" stroke-width="4"/>
+  <rect x="74" y="78" width="92" height="86" rx="8" fill="#63A24D" stroke="#3D6D2C" stroke-width="2"/>
+  <!-- Cream bamboo ties -->
+  <line x1="100" y1="68" x2="100" y2="174" stroke="#F4E5BA" stroke-width="6"/>
+  <line x1="140" y1="68" x2="140" y2="174" stroke="#F4E5BA" stroke-width="6"/>
+  <line x1="64" y1="104" x2="176" y2="104" stroke="#F4E5BA" stroke-width="6"/>
+  <line x1="64" y1="138" x2="176" y2="138" stroke="#F4E5BA" stroke-width="6"/>
+  <!-- Red lucky seal in center -->
+  <rect x="104" y="106" width="32" height="30" rx="5" fill="#B52B20" stroke="#F4C752" stroke-width="2.5"/>
+  <path d="M113 121 H127 M120 113 V129" stroke="#FFF2B8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Hanging cord + tassel -->
+  <line x1="120" y1="196" x2="120" y2="226" stroke="#B52B20" stroke-width="4" stroke-linecap="round"/>
+</svg>

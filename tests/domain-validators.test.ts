@@ -7,6 +7,8 @@ import {
   estimateReferenceCraftPrice,
   estimateWorkshopPrice,
   MOTIFS,
+  CHARM_ITEMS,
+  PAINTED_PATTERN_ITEMS,
 } from "@/lib/domain";
 import {
   isValidVnMobilePhone,
@@ -174,11 +176,14 @@ describe("Mành Cọ Đồng Thịnh Domain & Anti-Spam Validators", () => {
     });
     expect(parsedAdjust.success).toBe(true);
 
-    // Verify all seasonal & botanical 3D decor charms resolve to real local SVGs
-    expect(MOTIFS.some((m) => m.category === "tet")).toBe(true);
-    expect(MOTIFS.some((m) => m.category === "trungthu")).toBe(true);
-    expect(MOTIFS.some((m) => m.category === "hoala")).toBe(true);
-    expect(MOTIFS.some((m) => m.code === "HOA_CANH_LA_HE")).toBe(true);
+    // Verify separated 3D physical charms vs flat painted patterns and real asset paths
+    expect(CHARM_ITEMS.length).toBeGreaterThanOrEqual(10);
+    expect(PAINTED_PATTERN_ITEMS.length).toBeGreaterThanOrEqual(8);
+    expect(CHARM_ITEMS.every((c) => c.svgUrl.startsWith("/assets/charms/"))).toBe(true);
+    expect(PAINTED_PATTERN_ITEMS.every((p) => !p.svgUrl.startsWith("/assets/charms/"))).toBe(true);
+    expect(CHARM_ITEMS.some((m) => m.category === "tet")).toBe(true);
+    expect(CHARM_ITEMS.some((m) => m.category === "trungthu")).toBe(true);
+    expect(CHARM_ITEMS.some((m) => m.code === "HOA_CANH_LA_HE")).toBe(true);
     for (const m of MOTIFS) {
       const abs = path.join(process.cwd(), "public", m.svgUrl.replace(/^\//, ""));
       expect(fs.existsSync(abs)).toBe(true);

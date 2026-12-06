@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="woodMai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8F251C"/>
+      <stop offset="100%" stop-color="#5D1610"/>
+    </linearGradient>
+    <radialGradient id="maiGold" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FFF29C"/>
+      <stop offset="100%" stop-color="#E5A21A"/>
+    </radialGradient>
+  </defs>
+  <!-- Lacquered red-wood hexagonal charm plaque + gold trim -->
+  <polygon points="120,28 202,75 202,169 120,216 38,169 38,75" fill="url(#woodMai)" stroke="#D9A83E" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="120" cy="20" r="10" fill="#FAF5E6" stroke="#D9A83E" stroke-width="4.5"/>
+  <!-- Branch & leaves -->
+  <path d="M58 148 C96 138, 134 114, 174 84" fill="none" stroke="#3D2212" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M114 128 C126 150, 146 168, 176 174" fill="none" stroke="#3D2212" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M64 114 C78 104, 92 110, 86 124 C74 124, 68 120, 64 114 Z" fill="#6BA043"/>
+  <!-- Golden Ochna (Mai Vang) blossoms -->
+  <g transform="translate(122,114)">
+    <circle cx="0" cy="-16" r="11" fill="url(#maiGold)"/>
+    <circle cx="15" cy="-5" r="11" fill="url(#maiGold)"/>
+    <circle cx="9" cy="13" r="11" fill="url(#maiGold)"/>
+    <circle cx="-9" cy="13" r="11" fill="url(#maiGold)"/>
+    <circle cx="-15" cy="-5" r="11" fill="url(#maiGold)"/>
+    <circle cx="0" cy="0" r="5.5" fill="#B53D1B"/>
+  </g>
+  <g transform="translate(166,92) scale(0.72)">
+    <circle cx="0" cy="-16" r="11" fill="url(#maiGold)"/>
+    <circle cx="15" cy="-5" r="11" fill="url(#maiGold)"/>
+    <circle cx="9" cy="13" r="11" fill="url(#maiGold)"/>
+    <circle cx="-9" cy="13" r="11" fill="url(#maiGold)"/>
+    <circle cx="-15" cy="-5" r="11" fill="url(#maiGold)"/>
+    <circle cx="0" cy="0" r="5.5" fill="#B53D1B"/>
+  </g>
+  <g transform="translate(154,162) scale(0.75)">
+    <circle cx="0" cy="-16" r="11" fill="url(#maiGold)"/>
+    <circle cx="15" cy="-5" r="11" fill="url(#maiGold)"/>
+    <circle cx="9" cy="13" r="11" fill="url(#maiGold)"/>
+    <circle cx="-9" cy="13" r="11" fill="url(#maiGold)"/>
+    <circle cx="-15" cy="-5" r="11" fill="url(#maiGold)"/>
+    <circle cx="0" cy="0" r="5.5" fill="#B53D1B"/>
+  </g>
+</svg>

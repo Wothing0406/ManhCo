@@ -9,6 +9,8 @@ import {
   WOOD_RAILS,
   ATTACHMENTS,
   MOTIFS,
+  CHARM_ITEMS,
+  PAINTED_PATTERN_ITEMS,
   SCENIC_ARTWORKS,
   type ScenicArtworkOption,
   INK_COLORS,
@@ -155,6 +157,7 @@ export function PalmBlindStudio() {
   const [customArtExtractBg, setCustomArtExtractBg] = useState(true);
   const [uploadingArt, setUploadingArt] = useState(false);
   const [patternSearchQuery, setPatternSearchQuery] = useState("");
+  const [decorMode, setDecorMode] = useState<"charm" | "pattern">("charm");
   const [charmCategory, setCharmCategory] = useState<
     "all" | "tet" | "trungthu" | "hoala" | "hoavan"
   >("all");
@@ -687,10 +690,13 @@ export function PalmBlindStudio() {
             const r = await fetch(pair.svgUrl);
             const svgText = await r.text();
             if (cancelled) return;
-            const tinted = svgText.replace(
-              /(#2D1F16|#000000|#000\b|currentColor)/gi,
-              pair.color
-            );
+            const tinted =
+              pair.color === "ORIGINAL"
+                ? svgText
+                : svgText.replace(
+                    /(#2D1F16|#000000|#000\b|currentColor)/gi,
+                    pair.color
+                  );
             const encoded =
               typeof window !== "undefined"
                 ? window.btoa(unescape(encodeURIComponent(tinted)))
@@ -926,10 +932,11 @@ export function PalmBlindStudio() {
       }
     }
 
-    // 5. 3D Relief Decor Charms (drop-shadow + wooden/brass pin mount on plain palm slats)
+    // 5. Render Physical 3D Relief Charms (with 3D shadow depth) vs Flat Painted Ink Patterns
     for (const m of motifs) {
       const mImg = motifImgMapRef.current.get(`${m.svgUrl}::${m.color}`);
       if (!mImg) continue;
+      const isPhysicalCharm = m.svgUrl.startsWith("/assets/charms/");
       const mw = (m.scalePct / 100) * blindW;
       const mh = (mw * mImg.height) / Math.max(1, mImg.width);
       const cx = blindX + (m.xPct / 100) * blindW;
@@ -939,22 +946,16 @@ export function PalmBlindStudio() {
       if (m.rotationDeg) {
         ctx.rotate((m.rotationDeg * Math.PI) / 180);
       }
-      ctx.globalAlpha = 0.96;
-      ctx.shadowColor = "rgba(26, 20, 16, 0.44)";
-      ctx.shadowBlur = 9;
-      ctx.shadowOffsetX = 3;
-      ctx.shadowOffsetY = 5;
+      if (isPhysicalCharm) {
+        ctx.globalAlpha = 0.99;
+        ctx.shadowColor = "rgba(26, 20, 16, 0.48)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 6;
+      } else {
+        ctx.globalAlpha = 0.88;
+      }
       ctx.drawImage(mImg, -mw / 2, -mh / 2, mw, mh);
-
-      // Pin/glue mount indicator on top center of 3D charm
-      ctx.shadowColor = "transparent";
-      ctx.fillStyle = "#D6C38B";
-      ctx.strokeStyle = "#3D2B1F";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(0, -mh * 0.34, Math.max(2.6, Math.min(5, mw * 0.032)), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
       ctx.restore();
     }
 
@@ -3102,13 +3103,43 @@ export function PalmBlindStudio() {
 
               {activeTab === "decor" && (
                 <div className="space-y-4">
-                  {/* Live Pattern & Artwork Search across scenic art + cultural SVG motifs */}
+                  {/* Clear separation: Physical 3D Relief Charms vs Flat Painted Patterns */}
+                  <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-linen p-1 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setDecorMode("charm")}
+                      className={`rounded-md px-2.5 py-2 transition-colors ${
+                        decorMode === "charm"
+                          ? "bg-seal-red text-paper shadow-xs"
+                          : "text-ink-wood hover:bg-paper/70"
+                      }`}
+                    >
+                      Charm Nổi 3D ({CHARM_ITEMS.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDecorMode("pattern")}
+                      className={`rounded-md px-2.5 py-2 transition-colors ${
+                        decorMode === "pattern"
+                          ? "bg-ink-wood text-paper shadow-xs"
+                          : "text-ink-wood hover:bg-paper/70"
+                      }`}
+                    >
+                      Họa Tiết Vẽ &amp; Hoa Văn ({PAINTED_PATTERN_ITEMS.length})
+                    </button>
+                  </div>
+
+                  {/* Live Search */}
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-earth" />
                     <input
                       value={patternSearchQuery}
                       onChange={(e) => setPatternSearchQuery(e.target.value)}
-                      placeholder="Tìm tranh & họa tiết (VD: trống đồng, rồng, sen, trúc, đồi chè)..."
+                      placeholder={
+                        decorMode === "charm"
+                          ? "Tìm charm Tết, Trung Thu, lá hẹ, hoa cúc..."
+                          : "Tìm hoa văn vẽ, trống đồng, tranh thủy mặc..."
+                      }
                       className="w-full rounded-lg border border-ink-wood/20 bg-linen/50 py-2 pl-8 pr-8 text-xs text-ink-wood focus:border-seal-red focus:outline-none"
                     />
                     {patternSearchQuery && (
@@ -3123,8 +3154,105 @@ export function PalmBlindStudio() {
                     )}
                   </div>
 
-                  {/* Scenic Full-Blind Watercolor Plates (blended onto woven palm slats) */}
-                  <div className="space-y-2 rounded-lg border border-ink-wood/15 bg-linen/50 p-3">
+                  {decorMode === "charm" ? (
+                    <div className="space-y-3">
+                      <div className="rounded-md border border-palm-green/35 bg-palm-green/10 px-3 py-2 text-[11px] text-ink-wood">
+                        <strong>Phụ Kiện Charm Nổi 3D (gắn vật lý):</strong> Cắt gỗ / phù điêu riêng để gắn lên phôi mành cọ dệt trơn (chọn Kit tự gắn hoặc Đội ngũ gắn sẵn bên dưới).
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { id: "all", label: `Tất cả (${CHARM_ITEMS.length})` },
+                          { id: "tet", label: "Decor Tết" },
+                          { id: "trungthu", label: "Trung Thu" },
+                          { id: "hoala", label: "Hoa & Lá Hẹ" },
+                          { id: "hoavan", label: "Gỗ May Mắn" },
+                        ].map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() =>
+                              setCharmCategory(cat.id as typeof charmCategory)
+                            }
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              charmCategory === cat.id
+                                ? "border-seal-red bg-seal-red text-paper"
+                                : "border-ink-wood/20 bg-paper text-ink-wood hover:border-seal-red/50"
+                            }`}
+                          >
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="grid max-h-96 grid-cols-2 gap-2 overflow-y-auto pr-1">
+                        {CHARM_ITEMS.filter((m) => {
+                          if (charmCategory !== "all" && m.category !== charmCategory) {
+                            return false;
+                          }
+                          const q = patternSearchQuery
+                            .normalize("NFD")
+                            .replace(/[\u0300-\u036f]/g, "")
+                            .replace(/đ/g, "d")
+                            .toLowerCase()
+                            .trim();
+                          if (!q) return true;
+                          const hay = `${m.name} ${m.culturalOrigin}`
+                            .normalize("NFD")
+                            .replace(/[\u0300-\u036f]/g, "")
+                            .replace(/đ/g, "d")
+                            .toLowerCase();
+                          return hay.includes(q);
+                        }).map((m) => (
+                          <button
+                            key={m.code}
+                            type="button"
+                            onClick={() => {
+                              const offset = (motifs.length % 3) * 14 - 10;
+                              const newId = `charm-${m.code}-${Date.now()}`;
+                              const newLayer: MotifPlacement = {
+                                id: newId,
+                                code: m.code,
+                                svgUrl: m.svgUrl,
+                                name: m.name,
+                                color: m.defaultColor || "ORIGINAL",
+                                scalePct: 34,
+                                rotationDeg: 0,
+                                xPct: Math.max(20, Math.min(80, 50 + offset)),
+                                yPct: Math.max(20, Math.min(78, 36 + (motifs.length % 3) * 16)),
+                              };
+                              setMotifs((prev) => [...prev, newLayer]);
+                              setSelectedMotifId(newId);
+                              setSelectedLayer("motif");
+                              setToolMode("move");
+                              setViewMode("craft2d");
+                            }}
+                            className="flex flex-col items-center gap-1.5 rounded-lg border border-ink-wood/15 bg-linen/45 p-2.5 text-center transition-all hover:border-seal-red hover:bg-paper"
+                          >
+                            <img
+                              src={m.svgUrl}
+                              alt={m.name}
+                              width={64}
+                              height={64}
+                              className="h-16 w-16 object-contain drop-shadow-sm"
+                            />
+                            <div className="text-[11px] font-bold leading-tight text-ink-wood">
+                              {m.name}
+                            </div>
+                            <span className="rounded-full bg-ink-wood px-2.5 py-0.5 text-[10px] font-bold text-paper">
+                              + Gắn Charm
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="rounded-md border border-ink-wood/15 bg-linen/60 px-3 py-2 text-[11px] text-ink-earth">
+                        <strong>Họa tiết vẽ mực &amp; Tranh nền:</strong> Họa tiết nét mực/hoa văn truyền thống tô màu tự do hoặc tranh phối cảnh (phẳng trên mặt nan, tách biệt hoàn toàn với Charm gỗ nổi 3D).
+                      </div>
+                      {/* Scenic Full-Blind Watercolor Plates */}
+                      <div className="space-y-2 rounded-lg border border-ink-wood/15 bg-linen/50 p-3">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-ink-wood">
                         Tranh Thủy Mặc &amp; Dân Gian Nền Mành
@@ -3339,7 +3467,7 @@ export function PalmBlindStudio() {
 
                   <div className="flex items-center justify-between border-t border-ink-wood/15 pt-3">
                     <span className="font-bold text-ink-wood">
-                      Ghép thêm Họa tiết bản địa ({motifs.length} lớp)
+                      Hoa Văn Cổ &amp; Họa Tiết Vẽ Mực
                     </span>
                     {motifs.length > 0 && (
                       <button
@@ -3350,43 +3478,14 @@ export function PalmBlindStudio() {
                         }}
                         className="text-[11px] font-semibold text-seal-red hover:underline"
                       >
-                        Xóa hết hình
+                        Xóa hết lớp ({motifs.length})
                       </button>
                     )}
                   </div>
 
-                  {/* Charm Category Filter Tabs: Tết, Trung Thu, Hoa & Lá Hẹ, Hoa Văn */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { id: "all", label: `Tất cả (${MOTIFS.length})` },
-                      { id: "tet", label: "Decor Tết" },
-                      { id: "trungthu", label: "Trung Thu" },
-                      { id: "hoala", label: "Hoa & Lá Hẹ" },
-                      { id: "hoavan", label: "Hoa Văn Cổ" },
-                    ].map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() =>
-                          setCharmCategory(cat.id as typeof charmCategory)
-                        }
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                          charmCategory === cat.id
-                            ? "border-seal-red bg-seal-red text-paper"
-                            : "border-ink-wood/20 bg-paper text-ink-wood hover:border-seal-red/50"
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Click to ADD another motif layer onto the blind */}
-                  <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
-                    {MOTIFS.filter((m) => {
-                      if (charmCategory !== "all" && m.category !== charmCategory) {
-                        return false;
-                      }
+                  {/* Painted/ink pattern motifs only */}
+                  <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                    {PAINTED_PATTERN_ITEMS.filter((m) => {
                       const q = patternSearchQuery
                         .normalize("NFD")
                         .replace(/[\u0300-\u036f]/g, "")
@@ -3406,14 +3505,14 @@ export function PalmBlindStudio() {
                         type="button"
                         onClick={() => {
                           const offset = (motifs.length % 3) * 14 - 10;
-                          const newId = `motif-${m.code}-${Date.now()}`;
+                          const newId = `pattern-${m.code}-${Date.now()}`;
                           const newLayer: MotifPlacement = {
                             id: newId,
                             code: m.code,
                             svgUrl: m.svgUrl,
                             name: m.name,
-                            color: m.defaultColor || selectedMotif?.color || "#2D1F16",
-                            scalePct: 42,
+                            color: m.defaultColor || "#2D1F16",
+                            scalePct: 44,
                             rotationDeg: 0,
                             xPct: Math.max(20, Math.min(80, 50 + offset)),
                             yPct: Math.max(20, Math.min(78, 36 + (motifs.length % 3) * 16)),
@@ -3442,11 +3541,13 @@ export function PalmBlindStudio() {
                           </div>
                         </div>
                         <span className="shrink-0 rounded bg-ink-wood px-2 py-1 text-[10px] font-bold text-paper">
-                          + Ghép thêm
+                          + Vẽ hoa văn
                         </span>
                       </button>
                     ))}
                   </div>
+                    </>
+                  )}
 
                   {/* Active motif layers list */}
                   {motifs.length > 0 && (
@@ -3513,44 +3614,50 @@ export function PalmBlindStudio() {
                         </button>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">Tô màu hình:</span>
-                        {INK_COLORS.map((ink) => (
-                          <button
-                            key={ink.hex}
-                            type="button"
-                            onClick={() =>
+                      {selectedMotif.svgUrl.startsWith("/assets/charms/") ? (
+                        <div className="rounded border border-ink-wood/15 bg-paper px-2.5 py-1.5 text-[11px] font-medium text-ink-earth">
+                          Charm nổi 3D vật lý (giữ nguyên màu gỗ/sơn chuẩn thủ công — chỉ phóng to, thu nhỏ &amp; xoay vị trí gắn).
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold">Tô màu nét vẽ:</span>
+                          {INK_COLORS.map((ink) => (
+                            <button
+                              key={ink.hex}
+                              type="button"
+                              onClick={() =>
+                                setMotifs((prev) =>
+                                  prev.map((m) =>
+                                    m.id === selectedMotif.id
+                                      ? { ...m, color: ink.hex }
+                                      : m
+                                  )
+                                )
+                              }
+                              className={`h-6 w-6 rounded-full border-2 ${
+                                selectedMotif.color === ink.hex
+                                  ? "border-seal-red scale-110"
+                                  : "border-paper"
+                              }`}
+                              style={{ backgroundColor: ink.hex }}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={selectedMotif.color.startsWith("#") ? selectedMotif.color : "#2D1F16"}
+                            onChange={(e) => {
+                              const hex = e.target.value;
                               setMotifs((prev) =>
                                 prev.map((m) =>
-                                  m.id === selectedMotif.id
-                                    ? { ...m, color: ink.hex }
-                                    : m
+                                  m.id === selectedMotif.id ? { ...m, color: hex } : m
                                 )
-                              )
-                            }
-                            className={`h-6 w-6 rounded-full border-2 ${
-                              selectedMotif.color === ink.hex
-                                ? "border-seal-red scale-110"
-                                : "border-paper"
-                            }`}
-                            style={{ backgroundColor: ink.hex }}
+                              );
+                            }}
+                            aria-label="Chọn màu tự do cho họa tiết"
+                            className="h-6 w-7 cursor-pointer rounded border border-ink-wood/20 bg-transparent"
                           />
-                        ))}
-                        <input
-                          type="color"
-                          value={selectedMotif.color}
-                          onChange={(e) => {
-                            const hex = e.target.value;
-                            setMotifs((prev) =>
-                              prev.map((m) =>
-                                m.id === selectedMotif.id ? { ...m, color: hex } : m
-                              )
-                            );
-                          }}
-                          aria-label="Chọn màu tự do cho họa tiết"
-                          className="h-6 w-7 cursor-pointer rounded border border-ink-wood/20 bg-transparent"
-                        />
-                      </div>
+                        </div>
+                      )}
 
                       <label className="flex flex-col gap-1 font-semibold">
                         <div className="flex items-center justify-between">
