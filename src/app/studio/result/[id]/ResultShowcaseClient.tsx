@@ -41,7 +41,9 @@ export interface ResultDesignDto {
   canvasStateJson: {
     woodRailHex?: string;
     attachments?: string[];
+    assemblyMode?: "DIY_KIT" | "PRE_ASSEMBLED";
     textLayers?: { text?: string }[];
+    motifs?: Array<{ name?: string; physicalWidthCm?: number }>;
   };
 }
 
@@ -266,6 +268,14 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
                 <dt className="text-xs text-ink-earth">Cấu tạo nan &amp; chỉ</dt>
                 <dd className="font-bold tabular-nums text-ink-wood">
                   {design.slatCount} nan / {design.stitchCols} cột chỉ
+                </dd>
+              </div>
+              <div className="col-span-2 rounded-md border border-ink-wood/10 bg-linen/60 px-3 py-2">
+                <dt className="text-[11px] text-ink-earth">Phôi mành &amp; Bộ Kit Decor 3D</dt>
+                <dd className="font-bold text-ink-wood">
+                  {design.canvasStateJson?.assemblyMode === "PRE_ASSEMBLED"
+                    ? "Đội ngũ gắn hoàn thiện sẵn phụ kiện nổi 3D trên phôi trơn"
+                    : "Bộ Kit Tự Tay Gắn (Phôi trơn + Túi charm 3D + Keo + Hướng dẫn)"}
                 </dd>
               </div>
             </dl>

@@ -42,6 +42,48 @@ async function loadPreviewBuffer(previewUrl: string): Promise<Buffer | null> {
 }
 
 export class ProductionSheetService {
+  static summarizeDesignKit(canvasState: unknown): {
+    assemblyMode: string;
+    charmListSummary: string;
+    attachmentsText: string;
+    customTextSummary: string;
+  } {
+    const cs = (canvasState && typeof canvasState === "object" ? canvasState : {}) as {
+      attachments?: string[];
+      textLayers?: Array<{ text?: string }>;
+      motifs?: Array<{ label?: string; name?: string; code?: string; physicalWidthCm?: number; physicalHeightCm?: number }>;
+      stencilMotif?: string;
+      assemblyMode?: string;
+    };
+    const assemblyMode = cs.assemblyMode === "PRE_ASSEMBLED" ? "PRE_ASSEMBLED" : "DIY_KIT";
+    const motifNames = Array.isArray(cs.motifs)
+      ? cs.motifs
+          .map((m) => {
+            const label = m.label || m.name || m.code || "Charm gỗ";
+            return m.physicalWidthCm && m.physicalHeightCm
+              ? `${label} (${m.physicalWidthCm}x${m.physicalHeightCm}cm)`
+              : label;
+          })
+          .filter(Boolean)
+      : [];
+    if (motifNames.length === 0 && cs.stencilMotif) {
+      motifNames.push(cs.stencilMotif);
+    }
+    const textParts = Array.isArray(cs.textLayers)
+      ? cs.textLayers.map((t) => (t.text ? `Chữ gỗ "${t.text}"` : "")).filter(Boolean)
+      : [];
+    const allCharms = [...motifNames, ...textParts];
+    return {
+      assemblyMode,
+      charmListSummary: allCharms.length > 0 ? allCharms.join(", ") : "Phôi trơn không kèm charm",
+      attachmentsText:
+        Array.isArray(cs.attachments) && cs.attachments.length > 0
+          ? cs.attachments.join(", ")
+          : "Dây treo thừng đay",
+      customTextSummary: textParts.length > 0 ? textParts.join(" | ") : "Không chữ",
+    };
+  }
+
   static async renderZaloSheetPngBuffer(params: {
     orderCode: string;
     workshopName: string;
@@ -56,6 +98,8 @@ export class ProductionSheetService {
     slatRuns: SlatRun[];
     attachmentsText: string;
     customTextSummary: string;
+    assemblyMode?: string;
+    charmListSummary?: string;
     estimatedCraftPrice: number;
     customerNote: string;
     proceduralPreviewUrl: string;
@@ -90,8 +134,8 @@ export class ProductionSheetService {
         <rect x="32" y="32" width="1016" height="1856" rx="24" fill="#FFFFFF" stroke="#3D2B1F" stroke-width="4"/>
         
         <rect x="32" y="32" width="1016" height="150" rx="20" fill="#3D2B1F"/>
-        <text x="72" y="96" font-family="DejaVu Sans, Arial, sans-serif" font-size="38" font-weight="800" fill="#F6F1E3">
-          PHIẾU LỆNH ĐAN MÀNH CỌ ĐỒNG THỊNH
+        <text x="72" y="96" font-family="DejaVu Sans, Arial, sans-serif" font-size="36" font-weight="800" fill="#F6F1E3">
+          PHIẾU LỆNH ĐAN PHÔI MÀNH CỌ ĐỒNG THỊNH
         </text>
         <text x="72" y="148" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="600" fill="#D6C38B">
           Mã đơn: #${escapeXml(params.orderCode)}  •  Xưởng: ${escapeXml(params.workshopName)}
@@ -104,37 +148,37 @@ export class ProductionSheetService {
         <text x="96" y="325" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#1A1410">
           Tổng số nan: ${params.slatCount} nan   |   Chỉ dọc: ${params.stitchCols} cột
         </text>
-        <text x="96" y="374" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" font-weight="600" fill="#4A5D23">
-          Kiểu làm: ${params.hasStencil ? "Dệt nan + Vẽ tay/In hình" : "Dệt phối màu nan thảo mộc"} • Tham khảo: ${escapeXml(formatVnd(params.estimatedCraftPrice))}
+        <text x="96" y="374" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" fill="#4A5D23">
+          Xưởng dệt PHÔI TRƠN (không cần vẽ) • ${params.assemblyMode === "PRE_ASSEMBLED" ? "Đội ngũ gắn sẵn 3D" : "Bộ Kit tự gắn 3D"} • ${escapeXml(formatVnd(params.estimatedCraftPrice))}
         </text>
 
         <text x="64" y="454" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="800" fill="#3D2B1F">
-          HÌNH MẪU ĐỂ CÔ CHÚ NHÌN THEO:
+          HÌNH MẪU PHÔI &amp; VỊ TRÍ CHARM 3D THAM KHẢO:
         </text>
         <rect x="64" y="476" width="952" height="580" rx="16" fill="#F6F1E3" stroke="#D6C38B" stroke-width="3"/>
 
         <text x="64" y="1110" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="800" fill="#3D2B1F">
-          CÁCH CHIA MÀU NAN TỪ TRÊN XUỐNG DƯỚI:
+          CÁCH CHIA MÀU NAN PHÔI TRƠN TỪ TRÊN XUỐNG DƯỚI:
         </text>
         ${runsSvg}
 
         <rect x="64" y="1520" width="952" height="78" rx="12" fill="#FDF2F0" stroke="#9B3528" stroke-width="3"/>
         <text x="88" y="1570" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="800" fill="#9B3528">
-          DẶN DÒ: Gọi xác minh lại với khách trước khi làm! (${escapeXml(phoneNotice)})
+          LƯU Ý XƯỞNG: Chỉ dệt phôi nan trơn! (${escapeXml(phoneNotice)})
         </text>
 
         <rect x="64" y="1615" width="670" height="235" rx="16" fill="#EFE7D3"/>
-        <text x="90" y="1662" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" fill="#1A1410">
-          Chữ &amp; phụ kiện: ${escapeXml(params.customTextSummary || "Không chữ")}
+        <text x="90" y="1662" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="800" fill="#1A1410">
+          Bộ Charm 3D xuất kho: ${escapeXml((params.charmListSummary || params.customTextSummary || "Không kèm charm").slice(0, 44))}
         </text>
-        <text x="90" y="1708" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="600" fill="#3D2B1F">
-          Đính kèm: ${escapeXml(params.attachmentsText || "Dây treo thừng đay")}
+        <text x="90" y="1708" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="600" fill="#3D2B1F">
+          Đính kèm &amp; Hình thức: ${escapeXml(params.attachmentsText || "Dây treo thừng đay")} (${params.assemblyMode === "PRE_ASSEMBLED" ? "Gắn sẵn" : "DIY Kit"})
         </text>
-        <text x="90" y="1754" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="600" fill="#6B5344">
+        <text x="90" y="1754" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="600" fill="#6B5344">
           Ghi chú: ${escapeXml((params.customerNote || "Không có").slice(0, 48))}
         </text>
         <text x="90" y="1816" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="800" fill="#2E5E2E">
-          Quét mã QR hoặc bấm Link để nhận đơn
+          Quét mã QR hoặc bấm Link để nhận dệt phôi
         </text>
       </svg>
     `;
@@ -176,6 +220,8 @@ export class ProductionSheetService {
     slatRuns: SlatRun[];
     attachmentsText: string;
     customTextSummary: string;
+    assemblyMode?: string;
+    charmListSummary?: string;
     estimatedCraftPrice: number;
     customerNote: string;
     proceduralPreviewUrl: string;

@@ -20,6 +20,9 @@ import {
   estimateReferenceCraftPrice,
   estimateWorkshopPrice,
   formatVnd,
+  ASSEMBLY_MODE_OPTIONS,
+  WORKSHOP_AVAILABILITY_LABELS,
+  type AssemblyKitMode,
 } from "@/lib/domain";
 import type { WorkshopCardItem } from "@/components/heritage/ArtisanDirectory";
 import { HERO_SHOWCASE_PRESETS } from "@/lib/showcase-presets";
@@ -154,6 +157,7 @@ export function PalmBlindStudio() {
   const [patternSearchQuery, setPatternSearchQuery] = useState("");
   const [studioWorkshops, setStudioWorkshops] = useState<WorkshopCardItem[]>([]);
   const [selectedStudioWorkshopId, setSelectedStudioWorkshopId] = useState<string>("");
+  const [assemblyMode, setAssemblyMode] = useState<AssemblyKitMode>("DIY_KIT");
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [aiChatMessages, setAiChatMessages] = useState<
     Array<{ role: "user" | "assistant"; content: string; imageUrl?: string | null }>
@@ -313,6 +317,7 @@ export function PalmBlindStudio() {
             textLayers?: TextLayer[];
             strokes?: DrawStroke[];
             attachments?: string[];
+            assemblyMode?: AssemblyKitMode;
           };
           if (d.sizeCode) setSizeCode(d.sizeCode);
           if (d.widthCm) setWidthCm(d.widthCm);
@@ -329,6 +334,9 @@ export function PalmBlindStudio() {
           if (Array.isArray(cs.textLayers) && cs.textLayers[0]) setTextLayer(cs.textLayers[0]);
           if (Array.isArray(cs.strokes)) setStrokes(cs.strokes);
           if (Array.isArray(cs.attachments)) setAttachments(cs.attachments);
+          if (cs.assemblyMode === "DIY_KIT" || cs.assemblyMode === "PRE_ASSEMBLED") {
+            setAssemblyMode(cs.assemblyMode);
+          }
           setSlatPrepPct(100);
           if (aiPromptParam) {
             setShowAiBar(true);
@@ -401,6 +409,107 @@ export function PalmBlindStudio() {
     [studioWorkshops, selectedStudioWorkshopId]
   );
 
+  const workshopAvailableColors = useMemo(
+    () =>
+      activeStudioWorkshop?.availableColors &&
+      activeStudioWorkshop.availableColors.length > 0
+        ? activeStudioWorkshop.availableColors
+        : null,
+    [activeStudioWorkshop]
+  );
+  const workshopAvailableSizes = useMemo(
+    () =>
+      activeStudioWorkshop?.availableSizeCodes &&
+      activeStudioWorkshop.availableSizeCodes.length > 0
+        ? activeStudioWorkshop.availableSizeCodes
+        : null,
+    [activeStudioWorkshop]
+  );
+  const workshopMaxW = activeStudioWorkshop?.maxWidthCm ?? LOOM_LIMITS.maxWidthCm;
+  const workshopMaxH = activeStudioWorkshop?.maxHeightCm ?? LOOM_LIMITS.maxHeightCm;
+
+  const workshopConstraintIssues = useMemo(() => {
+    if (!activeStudioWorkshop) return [];
+    const issues: string[] = [];
+    if (
+      activeStudioWorkshop.availabilityStatus &&
+      activeStudioWorkshop.availabilityStatus !== "ACTIVE"
+    ) {
+      issues.push(
+        WORKSHOP_AVAILABILITY_LABELS[activeStudioWorkshop.availabilityStatus] ||
+          "Xưởng tạm ngưng nhận thêm đơn"
+      );
+    }
+    if (
+      metrics.widthCm > activeStudioWorkshop.maxWidthCm ||
+      metrics.heightCm > activeStudioWorkshop.maxHeightCm
+    ) {
+      issues.push(
+        `Kích thước ${metrics.widthCm}×${metrics.heightCm}cm vượt giới hạn khung (${activeStudioWorkshop.maxWidthCm}×${activeStudioWorkshop.maxHeightCm}cm)`
+      );
+    }
+    if (
+      workshopAvailableSizes &&
+      !workshopAvailableSizes.includes(sizeCode)
+    ) {
+      issues.push(`Khổ ${sizeCode} không nằm trong danh sách dệt của xưởng`);
+    }
+    if (workshopAvailableColors && !workshopAvailableColors.includes(baseColor)) {
+      const cName = SLAT_COLORS.find((c) => c.code === baseColor)?.name ?? baseColor;
+      issues.push(`Màu nan chính "${cName}" đang tạm hết tại xưởng`);
+    }
+    if (
+      bandStyle !== "none" &&
+      workshopAvailableColors &&
+      !workshopAvailableColors.includes(bandColor)
+    ) {
+      const cName = SLAT_COLORS.find((c) => c.code === bandColor)?.name ?? bandColor;
+      issues.push(`Màu dải nhấn "${cName}" đang tạm hết tại xưởng`);
+    }
+    return issues;
+  }, [
+    activeStudioWorkshop,
+    metrics.widthCm,
+    metrics.heightCm,
+    workshopAvailableSizes,
+    sizeCode,
+    workshopAvailableColors,
+    baseColor,
+    bandStyle,
+    bandColor,
+  ]);
+
+  const matchingAlternativeWorkshop = useMemo(() => {
+    return (
+      studioWorkshops.find((w) => {
+        if (w.id === activeStudioWorkshop?.id) return false;
+        if (w.availabilityStatus && w.availabilityStatus !== "ACTIVE") return false;
+        if (w.maxWidthCm < metrics.widthCm || w.maxHeightCm < metrics.heightCm) return false;
+        if (
+          w.availableSizeCodes &&
+          w.availableSizeCodes.length > 0 &&
+          !w.availableSizeCodes.includes(sizeCode)
+        ) {
+          return false;
+        }
+        if (w.availableColors && w.availableColors.length > 0) {
+          if (!w.availableColors.includes(baseColor)) return false;
+          if (bandStyle !== "none" && !w.availableColors.includes(bandColor)) return false;
+        }
+        return true;
+      }) || null
+    );
+  }, [
+    studioWorkshops,
+    activeStudioWorkshop,
+    metrics.widthCm,
+    metrics.heightCm,
+    sizeCode,
+    baseColor,
+    bandStyle,
+    bandColor,
+  ]);
+
   const estimatedPrice = useMemo(() => {
     const baseInput = {
       sizeCode,
@@ -412,6 +521,7 @@ export function PalmBlindStudio() {
         baseColor === "INDIGO_HERBAL" ||
         (bandStyle !== "none" && bandColor === "INDIGO_HERBAL"),
       attachments,
+      assemblyMode,
     };
     if (activeStudioWorkshop) {
       return estimateWorkshopPrice({
@@ -432,6 +542,7 @@ export function PalmBlindStudio() {
     bandStyle,
     bandColor,
     attachments,
+    assemblyMode,
   ]);
 
   // Load 100% pure stitch-free, rail-free horizontal palm slat texture
@@ -812,7 +923,7 @@ export function PalmBlindStudio() {
       }
     }
 
-    // 5. ATK Stencil Multi-Motif Layers (combine, zoom, rotate, tint independently)
+    // 5. 3D Relief Decor Charms (drop-shadow + wooden/brass pin mount on plain palm slats)
     for (const m of motifs) {
       const mImg = motifImgMapRef.current.get(`${m.svgUrl}::${m.color}`);
       if (!mImg) continue;
@@ -821,12 +932,26 @@ export function PalmBlindStudio() {
       const cx = blindX + (m.xPct / 100) * blindW;
       const cy = wovenY + (m.yPct / 100) * wovenH;
       ctx.save();
-      ctx.globalAlpha = 0.93;
       ctx.translate(cx, cy);
       if (m.rotationDeg) {
         ctx.rotate((m.rotationDeg * Math.PI) / 180);
       }
+      ctx.globalAlpha = 0.96;
+      ctx.shadowColor = "rgba(26, 20, 16, 0.44)";
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 5;
       ctx.drawImage(mImg, -mw / 2, -mh / 2, mw, mh);
+
+      // Pin/glue mount indicator on top center of 3D charm
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = "#D6C38B";
+      ctx.strokeStyle = "#3D2B1F";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, -mh * 0.34, Math.max(2.6, Math.min(5, mw * 0.032)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1598,10 +1723,18 @@ export function PalmBlindStudio() {
             woodRail,
             surfaceFinish,
             attachments,
+            assemblyMode,
             scenicArtworkCode,
             scenicOpacity,
             motif: motifs[0] || null,
-            motifs,
+            motifs: motifs.map((m) => {
+              const physW = Math.round(((m.scalePct / 100) * metrics.widthCm) * 10) / 10;
+              return {
+                ...m,
+                physicalWidthCm: physW,
+                physicalHeightCm: physW,
+              };
+            }),
             textLayers: textLayer.text.trim() ? [textLayer] : [],
             brushStrokesCount: strokes.length,
           },
@@ -1649,7 +1782,7 @@ export function PalmBlindStudio() {
               Xưởng Chế Tác Mành Cọ
             </h1>
             <p className="mt-0.5 hidden text-sm text-ink-earth sm:block">
-              Bắt đầu từ phôi mành cọ thô, tự do kéo thả trang trí và xem thành phẩm 3D.
+              Chọn phôi mành cọ dệt trơn từ xưởng thật Đồng Thịnh, gắn Bộ Charm Decor Nổi 3D và ướm xem ngay.
             </p>
           </div>
           <div className="rounded-lg border border-ink-wood/15 bg-paper px-2.5 py-1.5 text-right tabular-nums sm:hidden">
@@ -1714,6 +1847,23 @@ export function PalmBlindStudio() {
       {errorMsg && (
         <div className="mb-4 rounded-md border border-seal-red/30 bg-seal-red/10 px-4 py-3 text-sm font-medium text-seal-red">
           {errorMsg}
+        </div>
+      )}
+      {activeStudioWorkshop && workshopConstraintIssues.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-700/35 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          <div>
+            <span className="font-bold">Lưu ý năng lực xưởng {activeStudioWorkshop.name}: </span>
+            {workshopConstraintIssues.join(" • ")}
+          </div>
+          {matchingAlternativeWorkshop && (
+            <button
+              type="button"
+              onClick={() => setSelectedStudioWorkshopId(matchingAlternativeWorkshop.id)}
+              className="shrink-0 rounded-md bg-ink-wood px-3 py-1.5 text-xs font-bold text-paper hover:bg-seal-red"
+            >
+              Đổi sang {matchingAlternativeWorkshop.name}
+            </button>
+          )}
         </div>
       )}
       {aiNote && (
@@ -2558,8 +2708,8 @@ export function PalmBlindStudio() {
               {[
                 { id: "slats", label: "Màu nan", short: "Màu nan", icon: Palette },
                 { id: "size", label: "Kích thước", short: "Cỡ rèm", icon: Ruler },
-                { id: "decor", label: "Họa tiết", short: "Họa tiết", icon: Layers },
-                { id: "text", label: "Chữ viết", short: "Chữ", icon: Type },
+                { id: "decor", label: "Charm 3D", short: "Charm 3D", icon: Layers },
+                { id: "text", label: "Chữ nổi", short: "Chữ", icon: Type },
                 { id: "draw", label: "Tách ảnh", short: "Ảnh", icon: Upload },
               ].map((t) => {
                 const Icon = t.icon;
@@ -2609,27 +2759,43 @@ export function PalmBlindStudio() {
 
                   <div>
                     <div className="mb-2 font-bold text-ink-wood">
-                      Công đoạn 2: Nhuộm màu nan cọ thảo mộc
+                      Công đoạn 2: Màu nan cọ phôi trơn từ xưởng
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      {SLAT_COLORS.map((c) => (
-                        <button
-                          key={c.code}
-                          type="button"
-                          onClick={() => setBaseColor(c.code)}
-                          className={`flex items-center gap-2 rounded-md border p-2.5 text-left ${
-                            baseColor === c.code
-                              ? "border-seal-red bg-seal-red/10 font-bold"
-                              : "border-ink-wood/15 bg-linen/40"
-                          }`}
-                        >
-                          <span
-                            className="h-6 w-6 shrink-0 rounded-sm border border-ink-wood/30"
-                            style={{ backgroundColor: c.hex }}
-                          />
-                          <span>{c.name}</span>
-                        </button>
-                      ))}
+                      {SLAT_COLORS.map((c) => {
+                        const outOfStock = Boolean(
+                          workshopAvailableColors &&
+                            !workshopAvailableColors.includes(c.code)
+                        );
+                        return (
+                          <button
+                            key={c.code}
+                            type="button"
+                            disabled={outOfStock}
+                            onClick={() => setBaseColor(c.code)}
+                            className={`flex items-center gap-2 rounded-md border p-2.5 text-left transition-opacity ${
+                              outOfStock
+                                ? "cursor-not-allowed border-ink-wood/10 bg-linen/30 opacity-45"
+                                : baseColor === c.code
+                                ? "border-seal-red bg-seal-red/10 font-bold"
+                                : "border-ink-wood/15 bg-linen/40"
+                            }`}
+                          >
+                            <span
+                              className="h-6 w-6 shrink-0 rounded-sm border border-ink-wood/30"
+                              style={{ backgroundColor: c.hex }}
+                            />
+                            <span className="min-w-0 leading-tight">
+                              <span className="block">{c.name}</span>
+                              {outOfStock && (
+                                <span className="block text-[10px] font-semibold text-seal-red">
+                                  Tạm hết tại xưởng này
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -2660,24 +2826,36 @@ export function PalmBlindStudio() {
                     </div>
                     {bandStyle !== "none" && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        {SLAT_COLORS.map((c) => (
-                          <button
-                            key={c.code}
-                            type="button"
-                            onClick={() => setBandColor(c.code)}
-                            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 ${
-                              bandColor === c.code
-                                ? "border-ink-wood bg-ink-wood text-paper"
-                                : "border-ink-wood/20 bg-paper"
-                            }`}
-                          >
-                            <span
-                              className="h-3.5 w-3.5 rounded-sm"
-                              style={{ backgroundColor: c.hex }}
-                            />
-                            {c.name}
-                          </button>
-                        ))}
+                        {SLAT_COLORS.map((c) => {
+                          const outOfStock = Boolean(
+                            workshopAvailableColors &&
+                              !workshopAvailableColors.includes(c.code)
+                          );
+                          return (
+                            <button
+                              key={c.code}
+                              type="button"
+                              disabled={outOfStock}
+                              onClick={() => setBandColor(c.code)}
+                              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 ${
+                                outOfStock
+                                  ? "cursor-not-allowed border-ink-wood/10 bg-linen/30 opacity-45"
+                                  : bandColor === c.code
+                                  ? "border-ink-wood bg-ink-wood text-paper"
+                                  : "border-ink-wood/20 bg-paper"
+                              }`}
+                            >
+                              <span
+                                className="h-3.5 w-3.5 rounded-sm"
+                                style={{ backgroundColor: c.hex }}
+                              />
+                              <span>
+                                {c.name}
+                                {outOfStock ? " (hết tại xưởng)" : ""}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -2809,37 +2987,57 @@ export function PalmBlindStudio() {
                       Chọn khổ mẫu chuẩn hoặc May đo riêng
                     </div>
                     <div className="grid gap-2">
-                      {PRESET_SIZES.map((p) => (
-                        <button
-                          key={p.code}
-                          type="button"
-                          onClick={() => {
-                            setSizeCode(p.code);
-                            setWidthCm(p.widthCm);
-                            setHeightCm(p.heightCm);
-                          }}
-                          className={`flex items-center justify-between rounded-md border p-3 text-left ${
-                            sizeCode === p.code
-                              ? "border-seal-red bg-seal-red/10 font-bold"
-                              : "border-ink-wood/15 bg-linen/40"
-                          }`}
-                        >
-                          <span>{p.name}</span>
-                          <span className="tabular-nums text-seal-red">
-                            ~{formatVnd(p.referencePrice)}
-                          </span>
-                        </button>
-                      ))}
+                      {PRESET_SIZES.map((p) => {
+                        const exceedsWorkshop = Boolean(
+                          activeStudioWorkshop &&
+                            (p.widthCm > activeStudioWorkshop.maxWidthCm ||
+                              p.heightCm > activeStudioWorkshop.maxHeightCm ||
+                              (workshopAvailableSizes &&
+                                !workshopAvailableSizes.includes(p.code)))
+                        );
+                        return (
+                          <button
+                            key={p.code}
+                            type="button"
+                            disabled={exceedsWorkshop}
+                            onClick={() => {
+                              setSizeCode(p.code);
+                              setWidthCm(p.widthCm);
+                              setHeightCm(p.heightCm);
+                            }}
+                            className={`flex items-center justify-between rounded-md border p-3 text-left ${
+                              exceedsWorkshop
+                                ? "cursor-not-allowed border-ink-wood/10 bg-linen/30 opacity-45"
+                                : sizeCode === p.code
+                                ? "border-seal-red bg-seal-red/10 font-bold"
+                                : "border-ink-wood/15 bg-linen/40"
+                            }`}
+                          >
+                            <span>
+                              {p.name}
+                              {exceedsWorkshop && activeStudioWorkshop && (
+                                <span className="block text-[10px] font-semibold text-seal-red">
+                                  Xưởng chỉ dệt tối đa {activeStudioWorkshop.maxWidthCm}×
+                                  {activeStudioWorkshop.maxHeightCm} cm
+                                </span>
+                              )}
+                            </span>
+                            <span className="tabular-nums text-seal-red">
+                              ~{formatVnd(p.referencePrice)}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 rounded-md border border-palm-green/35 bg-palm-green/10 p-3">
                     <label className="font-semibold text-ink-wood">
-                      Rộng ({LOOM_LIMITS.minWidthCm}–{LOOM_LIMITS.maxWidthCm} cm)
+                      Rộng ({LOOM_LIMITS.minWidthCm}–{workshopMaxW} cm)
                       <input
                         type="number"
                         min={LOOM_LIMITS.minWidthCm}
-                        max={LOOM_LIMITS.maxWidthCm}
+                        max={workshopMaxW}
                         value={widthCm}
                         onChange={(e) => {
                           setSizeCode("CUSTOM");
@@ -2849,11 +3047,11 @@ export function PalmBlindStudio() {
                       />
                     </label>
                     <label className="font-semibold text-ink-wood">
-                      Cao ({LOOM_LIMITS.minHeightCm}–{LOOM_LIMITS.maxHeightCm} cm)
+                      Cao ({LOOM_LIMITS.minHeightCm}–{workshopMaxH} cm)
                       <input
                         type="number"
                         min={LOOM_LIMITS.minHeightCm}
-                        max={LOOM_LIMITS.maxHeightCm}
+                        max={workshopMaxH}
                         value={heightCm}
                         onChange={(e) => {
                           setSizeCode("CUSTOM");
@@ -3324,7 +3522,13 @@ export function PalmBlindStudio() {
 
                       <label className="flex flex-col gap-1 font-semibold">
                         <div className="flex items-center justify-between">
-                          <span>Phóng to / Thu nhỏ ({selectedMotif.scalePct}%)</span>
+                          <span>
+                            Kích thước Charm ({selectedMotif.scalePct}% ≈{" "}
+                            <strong className="text-seal-red">
+                              {Math.round(((selectedMotif.scalePct / 100) * metrics.widthCm) * 10) / 10} cm
+                            </strong>
+                            )
+                          </span>
                           <div className="flex gap-1">
                             <button
                               type="button"
@@ -3396,6 +3600,13 @@ export function PalmBlindStudio() {
                           className="accent-palm-deep"
                         />
                       </label>
+
+                      {((selectedMotif.scalePct / 100) * metrics.widthCm > metrics.widthCm * 0.82 ||
+                        (selectedMotif.scalePct / 100) * metrics.widthCm > metrics.heightCm * 0.82) && (
+                        <div className="rounded border border-amber-600/35 bg-amber-50 px-2.5 py-2 text-[11px] font-semibold text-amber-900">
+                          Charm đang khá lớn so với khổ mành ({metrics.widthCm}×{metrics.heightCm} cm) — nên thu nhỏ dưới 80% để dễ gắn nổi 3D cân đối.
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -3632,6 +3843,44 @@ export function PalmBlindStudio() {
                   )}
                 </div>
               )}
+            </div>
+
+            {/* Assembly Mode: DIY Kit vs Pre-assembled 3D Relief */}
+            <div className="mt-5 border-t border-ink-wood/15 pt-4">
+              <div className="mb-2 text-xs font-bold text-ink-wood">
+                Hình thức nhận Bộ Phụ Kiện Decor Nổi 3D
+              </div>
+              <div className="space-y-2 text-xs">
+                {ASSEMBLY_MODE_OPTIONS.map((opt) => (
+                  <label
+                    key={opt.code}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition-colors ${
+                      assemblyMode === opt.code
+                        ? "border-seal-red bg-seal-red/10"
+                        : "border-ink-wood/15 bg-linen/45"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="assemblyMode"
+                      checked={assemblyMode === opt.code}
+                      onChange={() => setAssemblyMode(opt.code)}
+                      className="mt-0.5 accent-seal-red"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 font-bold text-ink-wood">
+                        <span>{opt.label}</span>
+                        <span className="shrink-0 tabular-nums text-seal-red">
+                          {opt.addonPrice === 0 ? "+0đ" : `+${formatVnd(opt.addonPrice)}`}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-ink-earth">
+                        {opt.description}
+                      </p>
+                    </div>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
         </div>

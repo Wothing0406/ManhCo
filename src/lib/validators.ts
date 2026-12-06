@@ -273,12 +273,59 @@ export const adminWorkshopSchema = z.object({
   specialtyTags: z.array(z.string().trim().min(1)).min(1),
   maxWidthCm: z.coerce.number().int().min(30).max(300).default(200),
   maxHeightCm: z.coerce.number().int().min(30).max(400).default(250),
-  supportsStencil: z.boolean().default(true),
+  supportsStencil: z.boolean().default(false),
+  availableColors: z
+    .array(
+      z.enum([
+        "YOUNG_PALM",
+        "NATURAL_STRAW",
+        "GOLD_HIGHLIGHT",
+        "INDIGO_HERBAL",
+        "RED_CEDAR_PAINTED",
+      ])
+    )
+    .min(1, "Chọn ít nhất 1 màu nan xưởng đang có")
+    .optional(),
+  availableSizeCodes: z
+    .array(z.enum(["A4_DESK", "WALL_40_60", "BLIND_80_120", "CUSTOM"]))
+    .min(1, "Chọn ít nhất 1 khổ khung xưởng dệt được")
+    .optional(),
+  availabilityStatus: z
+    .enum(["ACTIVE", "OUT_OF_MATERIAL", "OVERLOADED"])
+    .default("ACTIVE"),
   avgLeadDays: z.coerce.number().int().min(1).max(60).default(5),
   email: z.string().trim().email("Gmail xưởng chưa hợp lệ").optional().or(z.literal("")),
   basePricePerSqm: z.coerce.number().int().min(200000).max(5000000).default(780000),
   stencilSurcharge: z.coerce.number().int().min(0).max(1500000).default(65000),
   status: z.enum(["ACTIVE", "PAUSED"]).default("ACTIVE"),
+});
+
+export const adminAdjustOrderSchema = z.object({
+  replacementColorCode: z
+    .enum([
+      "YOUNG_PALM",
+      "NATURAL_STRAW",
+      "GOLD_HIGHLIGHT",
+      "INDIGO_HERBAL",
+      "RED_CEDAR_PAINTED",
+    ])
+    .optional(),
+  newWidthCm: z.coerce
+    .number()
+    .int()
+    .min(LOOM_LIMITS.minWidthCm)
+    .max(LOOM_LIMITS.maxWidthCm)
+    .optional(),
+  newHeightCm: z.coerce
+    .number()
+    .int()
+    .min(LOOM_LIMITS.minHeightCm)
+    .max(LOOM_LIMITS.maxHeightCm)
+    .optional(),
+  assignedWorkshopId: z.string().uuid().optional().nullable(),
+  workshopQuotedPrice: z.coerce.number().int().min(0).max(50000000).optional(),
+  workshopLeadDays: z.coerce.number().int().min(1).max(90).optional(),
+  reasonNote: z.string().trim().max(500).optional(),
 });
 
 export const workshopExperienceReviewSchema = z

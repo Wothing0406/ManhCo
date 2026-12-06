@@ -355,6 +355,72 @@ export const FONT_STYLES: FontStyleOption[] = [
   },
 ];
 
+export type AssemblyKitMode = "DIY_KIT" | "PRE_ASSEMBLED";
+
+export type WorkshopAvailabilityStatus =
+  | "ACTIVE"
+  | "OUT_OF_MATERIAL"
+  | "OVERLOADED";
+
+export type WorkshopCapSizeCode =
+  | "A4_DESK"
+  | "WALL_40_60"
+  | "BLIND_80_120"
+  | "CUSTOM";
+
+export const ASSEMBLY_MODE_OPTIONS: Array<{
+  code: AssemblyKitMode;
+  label: string;
+  shortLabel: string;
+  description: string;
+  addonPrice: number;
+}> = [
+  {
+    code: "DIY_KIT",
+    label: "Bộ Kit Tự Tay Gắn (DIY Craft Kit)",
+    shortLabel: "Kit tự gắn tại nhà (+0đ)",
+    description:
+      "Giao phôi mành cọ dệt trơn từ xưởng + túi phụ kiện decor 3D cắt sẵn + keo chuyên dụng + hướng dẫn đặt charm.",
+    addonPrice: 0,
+  },
+  {
+    code: "PRE_ASSEMBLED",
+    label: "Đội Ngũ Gắn Hoàn Thiện Sẵn",
+    shortLabel: "Đội ngũ gắn sẵn (+35.000đ)",
+    description:
+      "Đội ngũ xử lý và gắn cố định toàn bộ phụ kiện nổi 3D đúng vị trí bản thiết kế trước khi giao tận tay.",
+    addonPrice: 35000,
+  },
+];
+
+export const DEFAULT_WORKSHOP_COLOR_CODES: SlatColorOption["code"][] = [
+  "YOUNG_PALM",
+  "NATURAL_STRAW",
+  "GOLD_HIGHLIGHT",
+  "INDIGO_HERBAL",
+  "RED_CEDAR_PAINTED",
+];
+
+export const DEFAULT_WORKSHOP_SIZE_CODES: WorkshopCapSizeCode[] = [
+  "A4_DESK",
+  "WALL_40_60",
+  "BLIND_80_120",
+  "CUSTOM",
+];
+
+export const WORKSHOP_AVAILABILITY_LABELS: Record<
+  WorkshopAvailabilityStatus,
+  string
+> = {
+  ACTIVE: "Đang nhận đơn",
+  OUT_OF_MATERIAL: "Thiếu nguyên liệu nan",
+  OVERLOADED: "Quá tải đơn",
+};
+
+export function getAssemblyAddonPrice(mode?: string | null): number {
+  return mode === "PRE_ASSEMBLED" ? 35000 : 0;
+}
+
 export interface SlatRun {
   fromSlat: number;
   toSlat: number;
@@ -415,6 +481,7 @@ export function estimateReferenceCraftPrice(params: {
   hasTextDecor: boolean;
   usesIndigoSlat: boolean;
   attachments: string[];
+  assemblyMode?: AssemblyKitMode | string;
 }): number {
   const preset = PRESET_SIZES.find((s) => s.code === params.sizeCode);
   let base = preset
@@ -426,6 +493,7 @@ export function estimateReferenceCraftPrice(params: {
   if (params.hasStencil) base += 65000;
   if (params.hasTextDecor) base += 25000;
   if (params.usesIndigoSlat) base += 15000;
+  base += getAssemblyAddonPrice(params.assemblyMode);
 
   for (const attCode of params.attachments) {
     const att = ATTACHMENTS.find((a) => a.code === attCode);
@@ -445,6 +513,7 @@ export function estimateWorkshopPrice(params: {
   hasTextDecor: boolean;
   usesIndigoSlat: boolean;
   attachments: string[];
+  assemblyMode?: AssemblyKitMode | string;
 }): number {
   const rate = params.basePricePerSqm && params.basePricePerSqm > 0 ? params.basePricePerSqm : 780000;
   const stencilFee =
@@ -456,6 +525,7 @@ export function estimateWorkshopPrice(params: {
   if (params.hasStencil) base += stencilFee;
   if (params.hasTextDecor) base += 25000;
   if (params.usesIndigoSlat) base += 15000;
+  base += getAssemblyAddonPrice(params.assemblyMode);
   for (const attCode of params.attachments) {
     const att = ATTACHMENTS.find((a) => a.code === attCode);
     if (att) base += att.addonPrice;

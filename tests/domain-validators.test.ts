@@ -10,6 +10,8 @@ import {
   normalizeVnPhone,
   isWithinVietnamBounds,
   isGeoDriftAcceptable,
+  adminWorkshopSchema,
+  adminAdjustOrderSchema,
 } from "@/lib/validators";
 import { checkContentModeration } from "@/lib/text-moderation";
 import { SLAT_COLORS } from "@/lib/domain";
@@ -112,5 +114,61 @@ describe("Mành Cọ Đồng Thịnh Domain & Anti-Spam Validators", () => {
     expect(checkContentModeration("Quảng cáo nhà cái uy tín cá độ").ok).toBe(false);
     expect(checkContentModeration("Nội dung vkl quá", ["từ cấm riêng"]).ok).toBe(false);
     expect(checkContentModeration("Văn bản chứa từ cấm riêng", ["từ cấm riêng"]).ok).toBe(false);
+  });
+
+  it("supports 3D relief assembly mode pricing and workshop capability validation", () => {
+    const diy = estimateReferenceCraftPrice({
+      sizeCode: "A4_DESK",
+      widthCm: 21,
+      heightCm: 30,
+      hasStencil: false,
+      hasTextDecor: false,
+      usesIndigoSlat: false,
+      attachments: [],
+      assemblyMode: "DIY_KIT",
+    });
+    const preAssembled = estimateReferenceCraftPrice({
+      sizeCode: "A4_DESK",
+      widthCm: 21,
+      heightCm: 30,
+      hasStencil: false,
+      hasTextDecor: false,
+      usesIndigoSlat: false,
+      attachments: [],
+      assemblyMode: "PRE_ASSEMBLED",
+    });
+    expect(diy).toBe(125000);
+    expect(preAssembled).toBe(160000);
+
+    const parsedWorkshop = adminWorkshopSchema.safeParse({
+      name: "Xưởng Cô Hoa Làng Bầng",
+      artisanName: "Nghệ nhân Hoa",
+      phone: "0912345679",
+      commune: "Xã Đồng Thịnh",
+      craftYears: 18,
+      bio: "Chuyên đan phôi mành cọ nan xanh vàng truyền thống.",
+      specialtyTags: ["Phôi nan trơn"],
+      maxWidthCm: 80,
+      maxHeightCm: 150,
+      availableColors: ["YOUNG_PALM", "GOLD_HIGHLIGHT"],
+      availableSizeCodes: ["A4_DESK", "WALL_40_60"],
+      availabilityStatus: "ACTIVE",
+    });
+    expect(parsedWorkshop.success).toBe(true);
+    if (parsedWorkshop.success) {
+      expect(parsedWorkshop.data.supportsStencil).toBe(false);
+      expect(parsedWorkshop.data.availableColors).toEqual([
+        "YOUNG_PALM",
+        "GOLD_HIGHLIGHT",
+      ]);
+    }
+
+    const parsedAdjust = adminAdjustOrderSchema.safeParse({
+      replacementColorCode: "YOUNG_PALM",
+      newWidthCm: 80,
+      newHeightCm: 120,
+      reasonNote: "Xưởng báo thiếu nan chàm",
+    });
+    expect(parsedAdjust.success).toBe(true);
   });
 });

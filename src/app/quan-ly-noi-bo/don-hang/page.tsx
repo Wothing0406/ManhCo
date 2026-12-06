@@ -5,7 +5,11 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { WorkshopCardItem } from "@/components/heritage/ArtisanDirectory";
 import { formatVnd } from "@/lib/domain";
-import { Copy, ExternalLink, QrCode, ShieldBan } from "lucide-react";
+import { Copy, ExternalLink, QrCode, ShieldBan, SlidersHorizontal } from "lucide-react";
+import {
+  AdminAdjustOrderModal,
+  type AdjustOrderTarget,
+} from "@/components/admin/AdminAdjustOrderModal";
 
 interface AdminOrderItem {
   id: string;
@@ -26,7 +30,12 @@ interface AdminOrderItem {
   } | null;
   items: {
     id: string;
-    design: { widthCm: number; heightCm: number; proceduralPreviewUrl: string };
+    design: {
+      widthCm: number;
+      heightCm: number;
+      proceduralPreviewUrl: string;
+      slatRleJson?: Array<{ colorCode?: string; colorName?: string }>;
+    };
     digitalPassport: { passportCode: string } | null;
   }[];
 }
@@ -35,6 +44,7 @@ export default function PrivateAdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrderItem[]>([]);
   const [workshops, setWorkshops] = useState<WorkshopCardItem[]>([]);
   const [assignMap, setAssignMap] = useState<Record<string, string>>({});
+  const [adjustTarget, setAdjustTarget] = useState<AdjustOrderTarget | null>(null);
   const [dispatchResult, setDispatchResult] = useState<{
     orderCode: string;
     productionSheetUrl: string;
@@ -321,6 +331,13 @@ export default function PrivateAdminOrdersPage() {
                 >
                   Đánh Dấu Đã Giao
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setAdjustTarget(o)}
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-700/35 bg-amber-50 px-3.5 py-2 font-bold text-amber-950 hover:bg-amber-100"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> Sửa màu/khổ (Xưởng báo thiếu)
+                </button>
                 {o.items[0]?.digitalPassport && (
                   <Link
                     href={`/passport/${o.items[0].digitalPassport.passportCode}`}
@@ -334,6 +351,18 @@ export default function PrivateAdminOrdersPage() {
           ))
         )}
       </div>
+
+      {adjustTarget && (
+        <AdminAdjustOrderModal
+          order={adjustTarget}
+          workshops={workshops}
+          onClose={() => setAdjustTarget(null)}
+          onSuccess={(summaryMsg) => {
+            setFeedback(summaryMsg);
+            loadAll();
+          }}
+        />
+      )}
     </AdminShell>
   );
 }

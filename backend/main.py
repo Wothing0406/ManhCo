@@ -638,9 +638,9 @@ async def recommend_design(req: RecommendRequest) -> dict[str, Any]:
 
     system_prompt = (
         "Bạn là Nghệ nhân Cố vấn Thẩm mỹ của HTX Mành Cọ Đồng Thịnh, Thái Nguyên.\n"
-        "Nhiệm vụ: Tạo một MẪU MÀNH CỌ HOÀN CHỈNH CÓ SẴN ĐẦY ĐỦ TRANH DECOR & CHỮ THƯ PHÁP "
-        "(không chỉ trả về màu nan trống).\n"
-        f"Danh sách tranh nền (scenicArtworkCode) hợp lệ:\n{artwork_lines}\n\n"
+        "QUY TẮC THỦ CÔNG THỰC TẾ: Xưởng nghệ nhân chỉ dệt PHÔI MÀNH CỌ TRƠN (nan ngang cọ non/vàng rơm/chàm + cột chỉ trắng đan dọc), KHÔNG vẽ mỹ thuật trực tiếp lên nan.\n"
+        "Nhiệm vụ: Gợi ý 1 cấu hình PHÔI MÀNH CỌ TRƠN kết hợp BỘ PHỤ KIỆN DECOR NỔI 3D (charm gỗ khắc laser, chữ gỗ nổi thư pháp, hoa khô ép, thẻ gỗ QR) gắn vật lý lên bề mặt nan cọ có độ dày và bóng đổ tự nhiên.\n"
+        f"Danh sách tranh mẫu tham khảo (hoặc để null nếu thuần charm nổi 3D):\n{artwork_lines}\n\n"
         f"Dữ liệu mẫu chuẩn từ SQL:\n{example_lines}\n\n"
         "Chỉ trả về JSON hợp lệ gồm các trường:\n"
         '{"sizeCode":"A4_DESK|WALL_40_60|BLIND_80_120","widthCm":int,"heightCm":int,'
@@ -649,7 +649,7 @@ async def recommend_design(req: RecommendRequest) -> dict[str, Any]:
         '"scenicArtworkCode":"<mã hợp lệ hoặc null>","scenicOpacity":0.88,'
         '"motifCode":"DOI_CHE_DINH_HOA|DAN_TINH_NHA_SAN|THO_CAM_HOA_SEN|TRONG_DONG_DONG_SON|CHIM_LAC_VIET|HOA_SEN_THANH_CAO|CANH_TRUC_QUAN_TU|VAN_MAY_CO_TRUYEN|null",'
         '"motifColor":"#hex","text":"<=48 ký tự","fontId":"charm|dancing|playfair|cormorant|bevietnam",'
-        '"inkColor":"#hex","attachments":["hemp_rope_hanger","wooden_qr_tag"],"rationale":"Lý do bằng tiếng Việt"}'
+        '"inkColor":"#hex","attachments":["hemp_rope_hanger","wooden_qr_tag"],"rationale":"Giải thích rõ phôi dệt trơn + bộ charm 3D gắn nổi bằng tiếng Việt"}'
     )
 
     parsed, model_used = await _call_gemini_json(
@@ -700,8 +700,9 @@ async def ai_design_chat(req: AiChatRequest) -> dict[str, Any]:
 
     system_inst = (
         "Bạn là Chuyên gia Cố vấn Thiết kế Mành Cọ Thủ Công Đồng Thịnh (Thái Nguyên).\n"
-        "Hãy trò chuyện thân thiện với khách (tiếng Việt), đồng thời đề xuất 1 cấu hình mẫu mành hoàn chỉnh phù hợp nhất (kể cả phân tích ảnh phòng khách gửi kèm nếu có).\n"
-        f"Tranh nền sẵn có: {artwork_lines}\n"
+        "NGUYÊN TẮC XƯỞNG THẬT: Cô chú nghệ nhân chỉ dệt PHÔI MÀNH CỌ TRƠN (nan ngang + chỉ trắng đan dọc, KHÔNG vẽ lên nan); các chi tiết trang trí là PHỤ KIỆN CHARM NỔI 3D (gỗ khắc laser, chữ gỗ nổi, cụm hoa lá ép, thẻ gỗ QR) gắn nổi lên mặt mành.\n"
+        "Hãy trò chuyện thân thiện với khách (tiếng Việt), tư vấn rõ phôi nan + bộ charm 3D đi kèm, đồng thời đề xuất 1 cấu hình mẫu phù hợp nhất (kể cả phân tích ảnh phòng khách gửi kèm nếu có).\n"
+        f"Mẫu phối tham khảo sẵn có: {artwork_lines}\n"
         f"Mẫu huấn luyện từ SQL: {example_lines}\n"
         "Trả về JSON duy nhất gồm 2 khóa: {\"reply\": \"Câu tư vấn ngắn gọn dễ hiểu cho khách\", \"recommendation\": {...đúng schema sizeCode, widthCm, heightCm, baseColor, bandColor, bandStyle, woodRail, scenicArtworkCode, scenicOpacity, motifCode, motifColor, text, fontId, inkColor, attachments, rationale...}}"
     )
@@ -887,14 +888,13 @@ def _fallback_procedural_svg(prompt: str) -> str:
 @app.post("/api/ai/generate-svg")
 async def ai_generate_svg(req: GenerateSvgRequest) -> dict[str, Any]:
     prompt_inst = (
-        "Bạn là họa sĩ vẽ tranh khắc gỗ & thủy mặc truyền thống Việt Nam.\n"
-        "Hãy vẽ MỘT hình minh họa vector SVG mới (nền trong suốt, KHÔNG chèn thẻ <script> hay chữ text phức tạp) "
-        "để in lên mành cọ thủ công theo mô tả sau.\n"
+        "Bạn là nghệ nhân thiết kế Charm gỗ khắc laser & phù điêu thủ công Việt Nam.\n"
+        "Hãy vẽ MỘT hình minh họa vector SVG mới (nền trong suốt, hình khối gọn khép kín để cắt laser/ép nổi gắn lên phôi mành cọ trơn; KHÔNG chèn <script> hay text rời).\n"
         "Yêu cầu kỹ thuật:\n"
-        "- viewBox=\"0 0 400 400\", từ 8 đến 22 phần tử (<path>, <circle>, <ellipse>) nét đậm >= 3.5px.\n"
-        "- Bảng màu tự nhiên: mực nâu #2D1F16, đỏ son #8B261D, xanh rêu #4A5D23, vàng rơm #D6C38B, chàm #3B4D4B.\n"
-        "- Chỉ trả về JSON: {\"title\": \"Tên ngắn tiếng Việt\", \"svg\": \"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'>...</svg>\"}\n\n"
-        f"Mô tả cần vẽ: {req.prompt}\nPhong cách: {req.styleHint}"
+        "- viewBox=\"0 0 400 400\", từ 8 đến 22 phần tử (<path>, <circle>, <ellipse>) nét dày tạo cảm giác phù điêu nổi 3D.\n"
+        "- Bảng màu gỗ & thảo mộc: nâu gỗ cháy #2D1F16, đỏ son #8B261D, xanh rêu #4A5D23, vàng gỗ sồi #D6C38B, chàm #3B4D4B.\n"
+        "- Chỉ trả về JSON: {\"title\": \"Tên charm ngắn tiếng Việt\", \"svg\": \"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'>...</svg>\"}\n\n"
+        f"Mô tả phụ kiện Charm 3D cần tạo: {req.prompt}\nPhong cách: {req.styleHint}"
     )
     parsed, model_used = await _call_gemini_json([{"text": prompt_inst}], temperature=0.6)
     svg_clean = _sanitize_svg_markup(str(parsed.get("svg", ""))) if parsed else None

@@ -81,6 +81,7 @@ export async function POST(req: NextRequest) {
     const canvasObj = input.canvasStateJson as {
       attachments?: string[];
       textLayers?: unknown[];
+      assemblyMode?: string;
     };
     const attachments = Array.isArray(canvasObj.attachments)
       ? canvasObj.attachments
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
       hasTextDecor,
       usesIndigoSlat,
       attachments,
+      assemblyMode: canvasObj.assemblyMode,
     });
 
     const proceduralPreviewUrl = await saveDataUrlImage(

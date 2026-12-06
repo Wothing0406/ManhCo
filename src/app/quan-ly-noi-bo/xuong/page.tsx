@@ -4,7 +4,14 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { WorkshopCardItem } from "@/components/heritage/ArtisanDirectory";
-import { formatVnd } from "@/lib/domain";
+import {
+  formatVnd,
+  SLAT_COLORS,
+  DEFAULT_WORKSHOP_COLOR_CODES,
+  DEFAULT_WORKSHOP_SIZE_CODES,
+  WORKSHOP_AVAILABILITY_LABELS,
+  type WorkshopAvailabilityStatus,
+} from "@/lib/domain";
 import {
   Plus,
   Award,
@@ -59,7 +66,15 @@ export default function PrivateAdminWorkshopsPage() {
   const [maxHeightCm, setMaxHeightCm] = useState(250);
   const [basePricePerSqm, setBasePricePerSqm] = useState(780000);
   const [stencilSurcharge, setStencilSurcharge] = useState(65000);
-  const [supportsStencil, setSupportsStencil] = useState(true);
+  const [supportsStencil, setSupportsStencil] = useState(false);
+  const [availableColors, setAvailableColors] = useState<string[]>([
+    ...DEFAULT_WORKSHOP_COLOR_CODES,
+  ]);
+  const [availableSizeCodes, setAvailableSizeCodes] = useState<string[]>([
+    ...DEFAULT_WORKSHOP_SIZE_CODES,
+  ]);
+  const [availabilityStatus, setAvailabilityStatus] =
+    useState<WorkshopAvailabilityStatus>("ACTIVE");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
 
@@ -91,7 +106,10 @@ export default function PrivateAdminWorkshopsPage() {
     setMaxHeightCm(250);
     setBasePricePerSqm(780000);
     setStencilSurcharge(65000);
-    setSupportsStencil(true);
+    setSupportsStencil(false);
+    setAvailableColors([...DEFAULT_WORKSHOP_COLOR_CODES]);
+    setAvailableSizeCodes([...DEFAULT_WORKSHOP_SIZE_CODES]);
+    setAvailabilityStatus("ACTIVE");
     setAvatarUrl(null);
     setGalleryUrls([]);
   }
@@ -113,6 +131,17 @@ export default function PrivateAdminWorkshopsPage() {
     setBasePricePerSqm(w.basePricePerSqm ?? 780000);
     setStencilSurcharge(w.stencilSurcharge ?? 65000);
     setSupportsStencil(w.supportsStencil);
+    setAvailableColors(
+      w.availableColors && w.availableColors.length > 0
+        ? w.availableColors
+        : [...DEFAULT_WORKSHOP_COLOR_CODES]
+    );
+    setAvailableSizeCodes(
+      w.availableSizeCodes && w.availableSizeCodes.length > 0
+        ? w.availableSizeCodes
+        : [...DEFAULT_WORKSHOP_SIZE_CODES]
+    );
+    setAvailabilityStatus(w.availabilityStatus || "ACTIVE");
     setAvatarUrl(w.avatarUrl);
     setGalleryUrls(w.galleryUrls || []);
     setError(null);
@@ -169,6 +198,9 @@ export default function PrivateAdminWorkshopsPage() {
       basePricePerSqm,
       stencilSurcharge,
       supportsStencil,
+      availableColors,
+      availableSizeCodes,
+      availabilityStatus,
       status: "ACTIVE",
     };
     if (phone.trim()) {
@@ -522,6 +554,108 @@ export default function PrivateAdminWorkshopsPage() {
             </label>
           </div>
 
+          <div className="space-y-3 rounded-xl border border-palm-green/35 bg-palm-green/10 p-3">
+            <div className="font-bold text-ink-wood">
+              Năng lực vật liệu &amp; Khổ khung thật của xưởng (Đồng bộ lên Studio)
+            </div>
+
+            <div>
+              <div className="mb-1.5 font-semibold text-ink-wood">
+                Màu nan xưởng đang có sẵn:
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SLAT_COLORS.map((c) => {
+                  const checked = availableColors.includes(c.code);
+                  return (
+                    <label
+                      key={c.code}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
+                        checked
+                          ? "border-seal-red bg-paper text-ink-wood"
+                          : "border-ink-wood/15 bg-linen/40 text-ink-earth opacity-65"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setAvailableColors((prev) =>
+                            prev.includes(c.code)
+                              ? prev.length > 1
+                                ? prev.filter((x) => x !== c.code)
+                                : prev
+                              : [...prev, c.code]
+                          )
+                        }
+                        className="accent-seal-red"
+                      />
+                      <span
+                        className="h-3 w-3 rounded-xs border border-ink-wood/30"
+                        style={{ backgroundColor: c.hex }}
+                      />
+                      {c.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1.5 font-semibold text-ink-wood">
+                Khổ mành xưởng nhận dệt:
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { code: "A4_DESK", label: "21×30cm" },
+                  { code: "WALL_40_60", label: "40×60cm" },
+                  { code: "BLIND_80_120", label: "80×120cm" },
+                  { code: "CUSTOM", label: "May đo tự do" },
+                ].map((sz) => {
+                  const checked = availableSizeCodes.includes(sz.code);
+                  return (
+                    <label
+                      key={sz.code}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink-wood/15 bg-paper px-2.5 py-1.5 text-[11px] font-semibold"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setAvailableSizeCodes((prev) =>
+                            prev.includes(sz.code)
+                              ? prev.length > 1
+                                ? prev.filter((x) => x !== sz.code)
+                                : prev
+                              : [...prev, sz.code]
+                          )
+                        }
+                        className="accent-seal-red"
+                      />
+                      {sz.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className="block font-semibold text-ink-wood">
+              Trạng thái tiếp nhận đơn thực tế
+              <select
+                value={availabilityStatus}
+                onChange={(e) =>
+                  setAvailabilityStatus(e.target.value as WorkshopAvailabilityStatus)
+                }
+                className="mt-1 w-full rounded-xl border border-ink-wood/20 bg-paper px-3 py-2"
+              >
+                {Object.entries(WORKSHOP_AVAILABILITY_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           <label className="flex items-center gap-2 font-semibold">
             <input
               type="checkbox"
@@ -529,7 +663,7 @@ export default function PrivateAdminWorkshopsPage() {
               onChange={(e) => setSupportsStencil(e.target.checked)}
               className="accent-seal-red"
             />
-            Nhận vẽ Stencil / Viết chữ thư pháp
+            Xưởng hỗ trợ xử lý thêm mực/vẽ thủ công (mặc định chỉ dệt phôi trơn)
           </label>
 
           <button
@@ -577,7 +711,15 @@ export default function PrivateAdminWorkshopsPage() {
                       </div>
                       <div className="text-xs text-ink-earth">
                         {w.commune} · {w.craftYears} năm nghề · Tối đa {w.maxWidthCm}×
-                        {w.maxHeightCm}cm
+                        {w.maxHeightCm}cm ·{" "}
+                        <span className="font-semibold text-ink-wood">
+                          {w.availableColors?.length ?? 5} màu nan
+                        </span>
+                        {w.availabilityStatus && w.availabilityStatus !== "ACTIVE" && (
+                          <span className="ml-1.5 rounded bg-seal-red/15 px-1.5 py-0.5 text-[10px] font-bold text-seal-red">
+                            {WORKSHOP_AVAILABILITY_LABELS[w.availabilityStatus]}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-earth">
                         <span className="font-bold text-seal-red">

@@ -34,6 +34,9 @@ export interface WorkshopCardItem {
   maxWidthCm: number;
   maxHeightCm: number;
   supportsStencil: boolean;
+  availableColors?: string[];
+  availableSizeCodes?: string[];
+  availabilityStatus?: "ACTIVE" | "OUT_OF_MATERIAL" | "OVERLOADED";
   avgLeadDays: number;
   basePricePerSqm?: number;
   stencilSurcharge?: number;

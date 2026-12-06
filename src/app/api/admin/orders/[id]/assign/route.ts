@@ -51,10 +51,9 @@ export async function POST(
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const magicUrl = `${appUrl}/artisan/order/${raw}`;
 
-  const canvasState = primaryItem.design.canvasStateJson as {
-    attachments?: string[];
-    textLayers?: { text?: string }[];
-  };
+  const kitSummary = ProductionSheetService.summarizeDesignKit(
+    primaryItem.design.canvasStateJson
+  );
   const slatRuns = Array.isArray(primaryItem.design.slatRleJson)
     ? (primaryItem.design.slatRleJson as unknown as SlatRun[])
     : [];
@@ -71,12 +70,10 @@ export async function POST(
     stitchCols: primaryItem.design.stitchCols,
     hasStencil: primaryItem.design.hasStencil,
     slatRuns,
-    attachmentsText: Array.isArray(canvasState.attachments)
-      ? canvasState.attachments.join(", ")
-      : "Dây treo thừng đay",
-    customTextSummary: Array.isArray(canvasState.textLayers)
-      ? canvasState.textLayers.map((t) => t.text).filter(Boolean).join(" | ")
-      : "Không chữ",
+    attachmentsText: kitSummary.attachmentsText,
+    customTextSummary: kitSummary.customTextSummary,
+    assemblyMode: kitSummary.assemblyMode,
+    charmListSummary: kitSummary.charmListSummary,
     estimatedCraftPrice: order.estimatedCraftPrice,
     customerNote: order.customerNote || "",
     proceduralPreviewUrl: primaryItem.design.proceduralPreviewUrl,

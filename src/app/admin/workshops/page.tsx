@@ -5,6 +5,13 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { WorkshopCardItem } from "@/components/heritage/ArtisanDirectory";
+import {
+  SLAT_COLORS,
+  DEFAULT_WORKSHOP_COLOR_CODES,
+  DEFAULT_WORKSHOP_SIZE_CODES,
+  WORKSHOP_AVAILABILITY_LABELS,
+  type WorkshopAvailabilityStatus,
+} from "@/lib/domain";
 import { Plus, ArrowLeft, Award, CheckCircle2 } from "lucide-react";
 
 export default function AdminWorkshopsPage() {
@@ -24,7 +31,15 @@ export default function AdminWorkshopsPage() {
   const [tagsText, setTagsText] = useState("Thư pháp nan mộc, Rèm may đo");
   const [maxWidthCm, setMaxWidthCm] = useState(200);
   const [maxHeightCm, setMaxHeightCm] = useState(250);
-  const [supportsStencil, setSupportsStencil] = useState(true);
+  const [supportsStencil, setSupportsStencil] = useState(false);
+  const [availableColors, setAvailableColors] = useState<string[]>([
+    ...DEFAULT_WORKSHOP_COLOR_CODES,
+  ]);
+  const [availableSizeCodes, setAvailableSizeCodes] = useState<string[]>([
+    ...DEFAULT_WORKSHOP_SIZE_CODES,
+  ]);
+  const [availabilityStatus, setAvailabilityStatus] =
+    useState<WorkshopAvailabilityStatus>("ACTIVE");
 
   async function fetchWorkshops() {
     setLoading(true);
@@ -67,6 +82,9 @@ export default function AdminWorkshopsPage() {
         maxWidthCm,
         maxHeightCm,
         supportsStencil,
+        availableColors,
+        availableSizeCodes,
+        availabilityStatus,
         status: "ACTIVE",
       }),
     });
@@ -202,6 +220,46 @@ export default function AdminWorkshopsPage() {
                     />
                   </label>
                 </div>
+                <div className="space-y-2 rounded-xl border border-palm-green/35 bg-palm-green/10 p-3 text-xs">
+                  <div className="font-bold text-ink-wood">
+                    Màu nan có sẵn &amp; Trạng thái xưởng:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SLAT_COLORS.map((c) => (
+                      <label key={c.code} className="inline-flex items-center gap-1 rounded bg-paper px-2 py-1">
+                        <input
+                          type="checkbox"
+                          checked={availableColors.includes(c.code)}
+                          onChange={() =>
+                            setAvailableColors((prev) =>
+                              prev.includes(c.code)
+                                ? prev.length > 1
+                                  ? prev.filter((x) => x !== c.code)
+                                  : prev
+                                : [...prev, c.code]
+                            )
+                          }
+                          className="accent-seal-red"
+                        />
+                        {c.name}
+                      </label>
+                    ))}
+                  </div>
+                  <select
+                    value={availabilityStatus}
+                    onChange={(e) =>
+                      setAvailabilityStatus(e.target.value as WorkshopAvailabilityStatus)
+                    }
+                    className="w-full rounded-lg border border-ink-wood/20 bg-paper px-2.5 py-1.5"
+                  >
+                    {Object.entries(WORKSHOP_AVAILABILITY_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <label className="flex items-center gap-2 font-semibold">
                   <input
                     type="checkbox"
@@ -209,7 +267,7 @@ export default function AdminWorkshopsPage() {
                     onChange={(e) => setSupportsStencil(e.target.checked)}
                     className="accent-seal-red"
                   />
-                  Nhận vẽ Stencil / Viết chữ thư pháp
+                  Hỗ trợ xử lý thêm mực/vẽ (mặc định chỉ dệt phôi trơn)
                 </label>
 
                 <button

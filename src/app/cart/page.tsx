@@ -47,6 +47,9 @@ interface CartItemDto {
     proceduralPreviewUrl: string;
     cameraMockupUrl: string | null;
     estimatedCraftPrice: number;
+    canvasStateJson?: {
+      assemblyMode?: string;
+    } | null;
   };
 }
 
@@ -279,6 +282,7 @@ export default function CartCheckoutPage() {
         hasTextDecor: true,
         usesIndigoSlat: false,
         attachments: ["hemp_rope_hanger", "wooden_qr_tag"],
+        assemblyMode: it.design.canvasStateJson?.assemblyMode,
       });
       return s + unit * it.quantity;
     }, 0);

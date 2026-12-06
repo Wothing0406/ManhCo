@@ -6,7 +6,11 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { WorkshopCardItem } from "@/components/heritage/ArtisanDirectory";
 import { formatVnd } from "@/lib/domain";
-import { ArrowLeft, Copy, ExternalLink, QrCode, ShieldBan } from "lucide-react";
+import { ArrowLeft, Copy, ExternalLink, QrCode, ShieldBan, SlidersHorizontal } from "lucide-react";
+import {
+  AdminAdjustOrderModal,
+  type AdjustOrderTarget,
+} from "@/components/admin/AdminAdjustOrderModal";
 
 interface AdminOrderItem {
   id: string;
@@ -22,7 +26,12 @@ interface AdminOrderItem {
   assignedWorkshop: { id: string; name: string; artisanName: string; zaloPhone: string } | null;
   items: {
     id: string;
-    design: { widthCm: number; heightCm: number; proceduralPreviewUrl: string };
+    design: {
+      widthCm: number;
+      heightCm: number;
+      proceduralPreviewUrl: string;
+      slatRleJson?: Array<{ colorCode?: string; colorName?: string }>;
+    };
     digitalPassport: { passportCode: string } | null;
   }[];
 }
@@ -32,6 +41,7 @@ export default function AdminOrdersPage() {
   const [workshops, setWorkshops] = useState<WorkshopCardItem[]>([]);
   const [unauthorized, setUnauthorized] = useState(false);
   const [assignMap, setAssignMap] = useState<Record<string, string>>({});
+  const [adjustTarget, setAdjustTarget] = useState<AdjustOrderTarget | null>(null);
   const [dispatchResult, setDispatchResult] = useState<{
     orderCode: string;
     productionSheetUrl: string;
@@ -368,6 +378,14 @@ export default function AdminOrdersPage() {
 
                       <button
                         type="button"
+                        onClick={() => setAdjustTarget(o)}
+                        className="inline-flex items-center gap-1 rounded-full border border-amber-700/35 bg-amber-50 px-3.5 py-2 font-bold text-amber-950 hover:bg-amber-100"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" /> Sửa màu/khổ (Xưởng báo thiếu)
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => handleRetryNotify(o.id, o.orderCode)}
                         className="rounded-full border border-ink-wood/20 bg-paper px-3.5 py-2 font-semibold text-ink-earth"
                       >
@@ -391,6 +409,17 @@ export default function AdminOrdersPage() {
         </div>
       </main>
       <SiteFooter />
+      {adjustTarget && (
+        <AdminAdjustOrderModal
+          order={adjustTarget}
+          workshops={workshops}
+          onClose={() => setAdjustTarget(null)}
+          onSuccess={(summaryMsg) => {
+            setFeedback(summaryMsg);
+            loadAll();
+          }}
+        />
+      )}
     </div>
   );
 }

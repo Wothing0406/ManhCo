@@ -4,11 +4,11 @@
 
 - Dùng `sharp` hoặc `@napi-rs/canvas` / `satori` + `@resvg/resvg-js` phía server (`src/server/services/production-sheet.service.ts`) để render ảnh PNG độ nét cao **không phụ thuộc trình duyệt** khi Admin bấm **"Giao Xưởng & Tạo Phiếu Zalo"**.
 - **Bố cục 1 trang dọc tối ưu màn hình Zalo điện thoại:**
-  1. **Thanh tiêu đề (Nền gỗ trầm `#3D2B1F`, chữ trắng to):** `PHIẾU ĐẶT LÀM MÀNH CỌ • MÃ #MC-261101`
-  2. **Khối kích thước cực lớn (Nền vàng nhạt `#FAF4E4`, viền đỏ son):** `KHỔ: 40 x 60 CM (TREO TƯỜNG) • TỔNG 176 NAN • 5 CỘT CHỈ`
+  1. **Thanh tiêu đề (Nền gỗ trầm `#3D2B1F`, chữ trắng to):** `PHIẾU DỆT PHÔI MÀNH CỌ TRƠN • MÃ #MC-261101`
+  2. **Khối kích thước cực lớn (Nền vàng nhạt `#FAF4E4`, viền đỏ son):** `KHỔ: 40 x 60 CM • TỔNG 176 NAN • 5 CỘT CHỈ (XƯỞNG KHÔNG CẦN VẼ)`
   3. **Ảnh mẫu sản phẩm:** Ảnh `procedural_preview_url` chiếm ~45% chiều cao phiếu (kèm ảnh thu nhỏ `camera_mockup_url` nếu khách có chụp không gian lắp đặt).
   4. **Bảng Đếm Nan Theo Từng Dải (Từ trên xuống dưới):** In cỡ chữ `28px` đậm từng dòng từ `slat_rle_json` (VD: `Nan 1 – 12: Xanh cọ mộc (12 nan)`).
-  5. **Yêu cầu họa tiết / chữ & Ghi chú:** Tên họa tiết stencil, nội dung chữ cần viết, hạn hoàn thành mong muốn.
+  5. **Bộ Phụ Kiện Charm 3D Xuất Kho & Gói Hoàn Thiện (`DIY_KIT` / `PRE_ASSEMBLED`):** Liệt kê danh sách charm gỗ/decal nổi + chữ gỗ + ghi chú riêng phần đóng gói (tách biệt với công dệt phôi trơn của xưởng).
 
 ---
 
@@ -39,10 +39,10 @@
    - Đồng thời hiển thị thông báo đơn mới ngay trên **Admin Dashboard**.
 3. **Admin gửi cho cô chú Xưởng qua Zalo (3 giây, `0đ`):**
    - Mở `/admin/orders/[id]` trên Dashboard -> bấm **"Tải Ảnh Phiếu Lệnh PNG (1080x1920)"** + **"Copy tin nhắn kèm Magic Link"** (hoặc bấm nút **Mở chat Zalo `https://zalo.me/<SĐT>`**) để gửi cho cô chú nghệ nhân Đồng Thịnh, hoặc gọi điện trực tiếp.
-4. **Xác nhận ổn định trên Dashboard (`/admin/orders/[id]`):**
-   - Sau khi cô chú xác nhận qua Magic Link HOẶC báo miệng qua điện thoại/Zalo, Admin chốt dứt điểm trên Dashboard:
-     - Lưu `assigned_workshop_id`, `workshop_quoted_price`, `platform_fee`, `shipping_provider`, `final_shipping_fee` -> chuyển trạng thái rõ ràng (`SENT_TO_WORKSHOP -> WORKSHOP_QUOTED -> FINAL_QUOTE_SENT -> CUSTOMER_CONFIRMED -> IN_PRODUCTION`).
-     - Mọi thay đổi đều lưu nhật ký **`order_events`** để không bao giờ bị thất lạc hay quên đơn dù mạng yếu.
+4. **Xác nhận & Điều chỉnh khi Xưởng báo thiếu màu / sai khổ (`/quan-ly-noi-bo/don-hang`):**
+   - Trong Admin, mỗi xưởng được cấu hình **Màu nan đang có sẵn (`availableColors`)**, **Khổ mành nhận dệt (`availableSizeCodes` & `maxWidthCm × maxHeightCm`)** và **Trạng thái nhận đơn** (`ACTIVE` / `OUT_OF_MATERIAL` / `OVERLOADED`).
+   - Khi xưởng báo hết màu nan hoặc quá khổ khung, Admin dùng nút **"Sửa thông số theo năng lực xưởng"** (`PATCH /api/admin/orders/[id]/adjust`) để đổi màu nan thay thế, chỉnh kích thước khả thi, hoặc chuyển sang xưởng khác; hệ thống tự tính lại giá tham khảo + sinh lại **Phiếu Rập Phôi Mành Trơn + Danh sách Charm 3D xuất kho** + tạo sẵn **Tin nhắn Zalo/SMS chuẩn 1 chạm copy** gửi khách xác nhận trước khi dệt.
+   - Mọi thay đổi đều lưu nhật ký **`order_events`** để không bao giờ bị thất lạc hay quên đơn dù mạng yếu.
 
 ### 3.2. Thiết Kế Outbox Bền Vững (`0đ`, Không Làm Sập Đơn Hàng)
 

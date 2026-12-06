@@ -184,6 +184,6 @@ export async function POST(req: NextRequest) {
       "wooden_qr_tag",
     ],
     summaryNote:
-      "AI đã tự cân lại toàn bộ bố cục: làm mượt nét vẽ, xếp họa tiết cân đối không đè chữ, đặt chữ thư pháp & ấn triện đúng tỷ lệ vàng.",
+      "AI đã căn chỉnh lại bố cục Bộ Phụ Kiện Decor Nổi 3D & chữ gỗ thư pháp trên nền phôi mành cọ dệt trơn, cân đối tỷ lệ và tránh che khuất nhau.",
   });
 }

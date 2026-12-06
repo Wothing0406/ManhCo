@@ -199,6 +199,7 @@ export class OrderService {
             const cState = (d.canvasStateJson || {}) as {
               attachments?: string[];
               textLayers?: { text?: string }[];
+              assemblyMode?: string;
             };
             const slatRuns = Array.isArray(d.slatRleJson)
               ? (d.slatRleJson as Array<{ colorCode?: string }>)
@@ -213,6 +214,7 @@ export class OrderService {
               hasTextDecor: Array.isArray(cState.textLayers) && cState.textLayers.some((t) => Boolean(t.text)),
               usesIndigoSlat: slatRuns.some((r) => r?.colorCode === "INDIGO_HERBAL"),
               attachments: Array.isArray(cState.attachments) ? cState.attachments : [],
+              assemblyMode: cState.assemblyMode,
             });
             return { ...line, unitEstimatedPrice: customPrice };
           });
