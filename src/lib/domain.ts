@@ -725,3 +725,58 @@ export function estimateWorkshopPrice(params: {
 export function formatVnd(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(amount) + "đ";
 }
+
+/**
+ * Smart automatic placement when a buyer clicks "+ Gắn Charm" from the asset warehouse,
+ * so corner blossoms, hanging lanterns/scrolls, bottom borders, and hero clusters snap into clean positions.
+ */
+export function getSmartCharmPlacement(
+  code: string,
+  existing: Array<{ code?: string; xPct: number; yPct: number }>
+): { xPct: number; yPct: number; scalePct: number; rotationDeg: number } {
+  const sameCount = existing.filter((m) => m.code === code).length;
+  switch (code) {
+    case "CANH_DAO_TET":
+    case "CANH_MAI_VANG_TET":
+      return sameCount % 2 === 0
+        ? { xPct: 22, yPct: 12, scalePct: 34, rotationDeg: -8 }
+        : { xPct: 78, yPct: 12, scalePct: 34, rotationDeg: 8 };
+    case "LONG_DEN_TET_DO":
+    case "KHANH_CHU_THOI_TET":
+      return sameCount % 2 === 0
+        ? { xPct: 13, yPct: 28, scalePct: 17, rotationDeg: 0 }
+        : { xPct: 87, yPct: 28, scalePct: 17, rotationDeg: 0 };
+    case "CHU_CUON_THU_TET":
+      return sameCount % 2 === 0
+        ? { xPct: 14, yPct: 57, scalePct: 18, rotationDeg: 0 }
+        : { xPct: 86, yPct: 57, scalePct: 18, rotationDeg: 0 };
+    case "HOA_HUONG_DUONG_HANG_RAO":
+      return { xPct: 50, yPct: 88, scalePct: 86, rotationDeg: 0 };
+    case "BANH_CHUNG_PHAO_TET":
+      return { xPct: 50, yPct: 84, scalePct: 34, rotationDeg: 0 };
+    case "HOC_SINH_KHOI_NGHIEP":
+      return { xPct: 50, yPct: 56, scalePct: 40, rotationDeg: 0 };
+    case "TRANG_RAM_THO_NGOC":
+      return { xPct: 44, yPct: 42, scalePct: 50, rotationDeg: 0 };
+    case "DEN_ONG_SAO":
+      return { xPct: 74, yPct: 52, scalePct: 26, rotationDeg: 0 };
+    case "CA_CHEP_TRONG_TRANG":
+      return { xPct: 50, yPct: 78, scalePct: 30, rotationDeg: 0 };
+    case "KHANH_VANG_SV_STARTUP":
+      return { xPct: 30, yPct: 46, scalePct: 18, rotationDeg: 0 };
+    case "THE_GO_CHU_PHUC":
+      return { xPct: 76, yPct: 72, scalePct: 22, rotationDeg: 0 };
+    case "HOA_CANH_LA_HE":
+    case "CUM_HOA_CUC_CANH_LA":
+      return { xPct: 36, yPct: 54, scalePct: 42, rotationDeg: 0 };
+    default: {
+      const idx = existing.length;
+      return {
+        xPct: Math.max(20, Math.min(80, 50 + (idx % 3) * 14 - 14)),
+        yPct: Math.max(20, Math.min(78, 36 + (idx % 3) * 16)),
+        scalePct: 34,
+        rotationDeg: 0,
+      };
+    }
+  }
+}

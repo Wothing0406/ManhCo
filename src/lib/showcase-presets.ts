@@ -27,6 +27,7 @@ export interface FinishedShowcasePreset {
   motifCode: string;
   motifColor: string;
   text: string;
+  textStyle?: "banner_foamex" | "vertical_calligraphy";
   fontId: "charm" | "dancing" | "playfair" | "cormorant" | "bevietnam";
   inkColor: string;
   showTassels: boolean;
@@ -54,6 +55,7 @@ export const HERO_SHOWCASE_PRESETS: FinishedShowcasePreset[] = [
     motifCode: "CANH_DAO_TET",
     motifColor: "ORIGINAL",
     text: "Xuân Sáng Tạo\nTết Khởi Nghiệp",
+    textStyle: "banner_foamex",
     fontId: "bevietnam",
     inkColor: "#E01B16",
     showTassels: true,
@@ -69,6 +71,42 @@ export const HERO_SHOWCASE_PRESETS: FinishedShowcasePreset[] = [
       { id: "c-hs", svgUrl: "/assets/charms/charm-hoc-sinh.png", name: "Học Sinh Sáng Tạo", xPct: 52, yPct: 58, scalePct: 38 },
       { id: "c-lien-r", svgUrl: "/assets/charms/charm-cuon-thu-tet.png", name: "Liễn Cuốn Thư", xPct: 86, yPct: 57, scalePct: 17 },
       { id: "c-bc", svgUrl: "/assets/charms/charm-banh-chung-tet.png", name: "Bánh Chưng & Quạt Tết", xPct: 50, yPct: 84, scalePct: 34 },
+    ],
+  },
+  {
+    id: "y_tuong_tre_khoi_nghiep",
+    name: "Mành Decor Ý Tưởng Trẻ",
+    subtitle: "Hàng rào Hoa Hướng Dương, Liễn Cuốn Thư & Học sinh Khởi Nghiệp",
+    summary:
+      "Thiết kế đồng bộ từ mẫu thực tế THCS Trung Hội (Định Hóa): phôi cọ non phối nan vàng, cặp Liễn Cuốn Thư hai bên, cụm Học sinh Sáng Tạo và tiểu cảnh Hàng rào Hoa Hướng Dương nổi 3D.",
+    craftOrigin: "Phôi dệt Đồng Thịnh · Bộ Charm Khởi Nghiệp 3D",
+    sizeCode: "BLIND_80_120",
+    widthCm: 80,
+    heightCm: 120,
+    baseColor: "YOUNG_PALM",
+    bandColor: "NATURAL_STRAW",
+    bandStyle: "center",
+    woodRailCode: "DARK_WOOD",
+    scenicArtworkCode: "NONE",
+    motifCode: "HOC_SINH_KHOI_NGHIEP",
+    motifColor: "ORIGINAL",
+    text: "Ý Tưởng Trẻ\nKhởi Nghiệp Tương Lai",
+    textStyle: "banner_foamex",
+    fontId: "bevietnam",
+    inkColor: "#E01B16",
+    showTassels: true,
+    showBrocade: false,
+    showChimes: false,
+    decorCharms: [
+      { id: "yt-dao-l", svgUrl: "/assets/charms/charm-dao-tet.png", name: "Cành Đào Tết", xPct: 21, yPct: 11, scalePct: 32, rotationDeg: -8 },
+      { id: "yt-dao-r", svgUrl: "/assets/charms/charm-dao-tet.png", name: "Cành Đào Tết", xPct: 79, yPct: 11, scalePct: 32, rotationDeg: 8 },
+      { id: "yt-den-l", svgUrl: "/assets/charms/charm-long-den-tet.png", name: "Đèn Lồng Đỏ", xPct: 12, yPct: 26, scalePct: 16 },
+      { id: "yt-den-r", svgUrl: "/assets/charms/charm-long-den-tet.png", name: "Đèn Lồng Đỏ", xPct: 88, yPct: 26, scalePct: 16 },
+      { id: "yt-lien-l", svgUrl: "/assets/charms/charm-cuon-thu-tet.png", name: "Liễn Cuốn Thư", xPct: 14, yPct: 54, scalePct: 18 },
+      { id: "yt-sv", svgUrl: "/assets/charms/charm-sv-startup-vang.svg", name: "Thoi Vàng SV_STARTUP", xPct: 31, yPct: 45, scalePct: 17 },
+      { id: "yt-hs", svgUrl: "/assets/charms/charm-hoc-sinh.png", name: "Học Sinh Sáng Tạo", xPct: 52, yPct: 56, scalePct: 40 },
+      { id: "yt-lien-r", svgUrl: "/assets/charms/charm-cuon-thu-tet.png", name: "Liễn Cuốn Thư", xPct: 86, yPct: 54, scalePct: 18 },
+      { id: "yt-fence", svgUrl: "/assets/charms/charm-hoa-huong-duong.png", name: "Hàng Rào Hoa Hướng Dương", xPct: 50, yPct: 87, scalePct: 86 },
     ],
   },
   {

@@ -7,7 +7,9 @@ import * as THREE from "three";
 import {
   createPalmSlatReliefMaps,
   Charm3DReliefMesh,
+  Text3DReliefMesh,
   type Charm3DItem,
+  type Text3DItem,
 } from "./PalmBlindR3FScene";
 
 export type RoomEnvironmentType = "tea_room" | "wooden_cafe" | "atk_stilt";
@@ -17,6 +19,7 @@ export type RoomCameraPreset = "overview" | "wall" | "closeup";
 export interface PalmBlindRoom3DProps {
   textureUrl?: string | null;
   charms?: Charm3DItem[];
+  textLayers?: Text3DItem[];
   aspectRatio?: number;
   woodRailHex?: string;
   baseSlatHex?: string;
@@ -81,6 +84,7 @@ function CameraPresetRig({ preset }: { preset: RoomCameraPreset }) {
 function RoomSceneObjects({
   textureUrl,
   charms = [],
+  textLayers = [],
   aspectRatio = 1.45,
   woodRailHex = "#3D2B1F",
   baseSlatHex = "#8B935E",
@@ -100,7 +104,7 @@ function RoomSceneObjects({
   const blindMeshRef = useRef<THREE.Mesh>(null);
   const bottomRailRef = useRef<THREE.Group>(null);
 
-  const { bumpMap, alphaMap } = useMemo(() => createPalmSlatReliefMaps(76), []);
+  const { bumpMap, alphaMap } = useMemo(() => createPalmSlatReliefMaps(104), []);
 
   useEffect(() => {
     return () => {
@@ -135,7 +139,7 @@ function RoomSceneObjects({
   const clampedAspect = Math.max(0.6, Math.min(1.9, aspectRatio));
   const baseW = 1.35 * blindScale;
   const fullH = baseW * clampedAspect;
-  const railH = 0.065 * blindScale;
+  const railH = 0.026 * blindScale;
 
   // Smooth roll animation inside the 3D room
   useFrame((_, delta) => {
@@ -328,9 +332,9 @@ function RoomSceneObjects({
 
       {/* THE DESIGNED PALM BLIND PLACED IN THE 3D ROOM */}
       <group position={[blindPosX, 0.92 + blindPosY, -1.24]}>
-        {/* Top Clamp Rail (bật tách lớp giảng dạy nếu explodedTeachingView = true) */}
+        {/* Slender Bamboo Top Clamp Strip (no thick box frame) */}
         <mesh position={[0, fullH / 2 + railH / 2 + (explodedTeachingView ? 0.35 : 0), (explodedTeachingView ? 0.18 : 0)]} castShadow>
-          <boxGeometry args={[baseW + 0.08, railH, 0.06]} />
+          <boxGeometry args={[baseW + 0.03, railH, 0.018]} />
           <meshStandardMaterial color={woodRailHex} roughness={0.6} />
         </mesh>
 
@@ -349,11 +353,20 @@ function RoomSceneObjects({
           />
         </mesh>
 
-        {/* True 3D Extruded Relief Charms floating in front of the blind in the 3D Room */}
+        {/* True 3D Extruded Relief Charms & 3D Text floating cleanly on the blind in the 3D Room */}
         {charms.map((ch) => (
           <Charm3DReliefMesh
             key={ch.id}
             charm={ch}
+            blindWidth={baseW}
+            blindHeight={fullH}
+            explodeOffset={explodedTeachingView ? 0.16 : 0}
+          />
+        ))}
+        {textLayers.map((tl, idx) => (
+          <Text3DReliefMesh
+            key={tl.id || `room-txt-${idx}`}
+            layer={tl}
             blindWidth={baseW}
             blindHeight={fullH}
             explodeOffset={explodedTeachingView ? 0.16 : 0}
@@ -365,31 +378,31 @@ function RoomSceneObjects({
           <group position={[0, 0, 0.12]}>
             {[-0.6, -0.3, 0, 0.3, 0.6].map((colX) => (
               <mesh key={colX} position={[colX * baseW * 0.7, 0, 0]}>
-                <cylinderGeometry args={[0.005, 0.005, fullH, 8]} />
+                <cylinderGeometry args={[0.004, 0.004, fullH, 8]} />
                 <meshStandardMaterial color="#F4F1EA" roughness={0.5} />
               </mesh>
             ))}
           </group>
         )}
 
-        {/* Optional Brocade Side Borders */}
+        {/* Slender Brocade Side Ribbon */}
         {showBrocade && (
           <>
-            <mesh position={[-baseW / 2 + 0.025, 0, 0.01]}>
-              <boxGeometry args={[0.05, fullH, 0.015]} />
+            <mesh position={[-baseW / 2 + 0.016, 0, 0.005]}>
+              <boxGeometry args={[0.028, fullH, 0.006]} />
               <meshStandardMaterial color="#8B261D" roughness={0.85} />
             </mesh>
-            <mesh position={[baseW / 2 - 0.025, 0, 0.01]}>
-              <boxGeometry args={[0.05, fullH, 0.015]} />
+            <mesh position={[baseW / 2 - 0.016, 0, 0.005]}>
+              <boxGeometry args={[0.028, fullH, 0.006]} />
               <meshStandardMaterial color="#8B261D" roughness={0.85} />
             </mesh>
           </>
         )}
 
-        {/* Bottom Rail + Rolled Bundle + Tassels */}
+        {/* Slender Bottom Rail + Rolled Bundle + Tassels */}
         <group ref={bottomRailRef} position={[0, -fullH / 2 - railH / 2, 0]}>
           <mesh castShadow>
-            <boxGeometry args={[baseW + 0.08, railH, 0.06]} />
+            <boxGeometry args={[baseW + 0.03, railH, 0.018]} />
             <meshStandardMaterial color={woodRailHex} roughness={0.6} />
           </mesh>
           {rollProgress > 0.05 && (

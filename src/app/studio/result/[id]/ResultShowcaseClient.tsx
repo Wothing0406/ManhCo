@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatVnd, SlatRun } from "@/lib/domain";
+import { renderWovenSurfaceFromDesign } from "@/lib/showcase-texture";
 import {
   Download,
   ShoppingBag,
@@ -42,7 +43,19 @@ export interface ResultDesignDto {
     woodRailHex?: string;
     attachments?: string[];
     assemblyMode?: "DIY_KIT" | "PRE_ASSEMBLED";
-    textLayers?: { text?: string }[];
+    textLayers?: Array<{
+      text?: string;
+      fontId?: "charm" | "dancing" | "playfair" | "cormorant" | "bevietnam";
+      color?: string;
+      xPct?: number;
+      yPct?: number;
+      fontSize?: number;
+      rotationDeg?: number;
+      orientation?: "vertical" | "horizontal";
+      outline?: boolean;
+      foamexCut?: boolean;
+      hasSealStamp?: boolean;
+    }>;
     motifs?: Array<{
       id?: string;
       svgUrl?: string;
@@ -64,6 +77,22 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
   const [err, setErr] = useState<string | null>(null);
   const [aiRevisePrompt, setAiRevisePrompt] = useState("");
   const [savedMemoryMsg, setSavedMemoryMsg] = useState<string | null>(null);
+  const [wovenSurfaceUrl, setWovenSurfaceUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    renderWovenSurfaceFromDesign({
+      widthCm: design.widthCm,
+      heightCm: design.heightCm,
+      slatRleJson: design.slatRleJson,
+      stitchCols: design.stitchCols,
+    }).then((url) => {
+      if (!cancelled && url) setWovenSurfaceUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [design.widthCm, design.heightCm, design.slatRleJson, design.stitchCols]);
 
   function handleSaveMemory() {
     try {
@@ -244,7 +273,11 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
               />
             ) : (
               <PalmBlindR3FScene
-                textureUrl={design.proceduralPreviewUrl}
+                textureUrl={wovenSurfaceUrl}
+                baseSlatHex={design.slatRleJson[0]?.hex || "#8E9663"}
+                woodRailHex={design.canvasStateJson?.woodRailHex || "#3D2B1F"}
+                stitchCols={design.stitchCols}
+                enableZoom={true}
                 charms={(design.canvasStateJson?.motifs || [])
                   .filter(
                     (m): m is Required<Pick<typeof m, "svgUrl">> & typeof m =>
@@ -262,6 +295,21 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
                     yPct: m.yPct ?? 50,
                     scalePct: m.scalePct ?? 32,
                     rotationDeg: m.rotationDeg ?? 0,
+                  }))}
+                textLayers={(design.canvasStateJson?.textLayers || [])
+                  .filter((t) => Boolean(t.text && t.text.trim()))
+                  .map((t, idx) => ({
+                    id: `res-txt-${idx}`,
+                    text: t.text || "",
+                    fontId: t.fontId || "charm",
+                    color: t.color || "#8B261D",
+                    xPct: t.xPct ?? 50,
+                    yPct: t.yPct ?? 26,
+                    fontSizePct: t.fontSize ? Math.max(5.5, Math.min(12, t.fontSize / 5.2)) : 8,
+                    rotationDeg: t.rotationDeg ?? 0,
+                    orientation: t.orientation || "vertical",
+                    foamexCut: t.foamexCut ?? (t.orientation === "horizontal"),
+                    hasSealStamp: t.hasSealStamp ?? false,
                   }))}
                 aspectRatio={design.heightCm / design.widthCm}
                 sunlightBoost={true}

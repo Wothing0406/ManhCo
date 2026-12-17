@@ -99,7 +99,7 @@ export function Storyboard3DHero({
 
   useEffect(() => {
     let cancelled = false;
-    renderShowcaseBlindTexture(preset).then((url) => {
+    renderShowcaseBlindTexture(preset, { surfaceOnly: true }).then((url) => {
       if (!cancelled && url) setTextureUrl(url);
     });
     return () => {
@@ -233,6 +233,29 @@ export function Storyboard3DHero({
             <PalmBlindR3FScene
               textureUrl={textureUrl}
               charms={preset.decorCharms || []}
+              textLayers={
+                preset.text.trim()
+                  ? (() => {
+                      const isBanner =
+                        preset.textStyle === "banner_foamex" ||
+                        preset.id === "xuan_sang_tao_trung_hoi";
+                      return [
+                        {
+                          id: `hero-txt-${preset.id}`,
+                          text: preset.text,
+                          fontId: preset.fontId,
+                          color: preset.inkColor,
+                          xPct: isBanner ? 50 : 81,
+                          yPct: isBanner ? 24 : 27,
+                          fontSizePct: isBanner ? 7.4 : 8.2,
+                          orientation: isBanner ? "horizontal" : "vertical",
+                          foamexCut: isBanner,
+                          hasSealStamp: !isBanner,
+                        },
+                      ];
+                    })()
+                  : []
+              }
               aspectRatio={1.42}
               baseSlatHex={baseHex}
               bandHex={bandHex}

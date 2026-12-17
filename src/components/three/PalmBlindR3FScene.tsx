@@ -4,6 +4,8 @@ import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls, Html } from "@react-three/drei";
 import * as THREE from "three";
+import { FONT_STYLES } from "@/lib/domain";
+import { draw3DRaisedTextLine } from "@/lib/showcase-texture";
 
 export interface Charm3DItem {
   id: string;
@@ -15,9 +17,25 @@ export interface Charm3DItem {
   rotationDeg?: number;
 }
 
+export interface Text3DItem {
+  id?: string;
+  text: string;
+  fontId?: "charm" | "dancing" | "playfair" | "cormorant" | "bevietnam";
+  color: string;
+  outlineColor?: string;
+  xPct: number;
+  yPct: number;
+  fontSizePct?: number;
+  rotationDeg?: number;
+  orientation?: "vertical" | "horizontal";
+  foamexCut?: boolean;
+  hasSealStamp?: boolean;
+}
+
 export interface PalmBlind3DProps {
   textureUrl?: string | null;
   charms?: Charm3DItem[];
+  textLayers?: Text3DItem[];
   aspectRatio?: number;
   baseSlatHex?: string;
   bandHex?: string;
@@ -218,25 +236,25 @@ export function Charm3DReliefMesh({
   const h3d = w3d * aspect;
   const px = -blindWidth / 2 + (charm.xPct / 100) * blindWidth;
   const py = blindHeight / 2 - (charm.yPct / 100) * blindHeight;
-  const pz = 0.036 + explodeOffset;
+  const pz = 0.011 + explodeOffset;
   const rotZ = -((charm.rotationDeg || 0) * Math.PI) / 180;
 
   return (
     <group position={[px, py, pz]} rotation={[0, 0, rotZ]}>
-      {/* Soft cast shadow onto the horizontal palm slats behind */}
-      <mesh position={[0.014, -0.018, -0.025]}>
+      {/* Soft cast shadow onto the horizontal palm slats right behind */}
+      <mesh position={[0.008, -0.011, -0.008]}>
         <planeGeometry args={[w3d, h3d]} />
         <meshBasicMaterial
           map={tex}
           color="#160F0B"
           transparent
           alphaTest={0.1}
-          opacity={0.34}
+          opacity={0.32}
           depthWrite={false}
         />
       </mesh>
-      {/* Silhouette-matched 3D Foamex/wood extruded edge stack (follows exact cutout contour, no rectangular box poke-out) */}
-      {[-0.018, -0.014, -0.010, -0.006, -0.003].map((zOff, i) => (
+      {/* Silhouette-matched thin 3D Foamex/wood extruded edge stack (no boxy frame!) */}
+      {[-0.005, -0.0034, -0.0018].map((zOff, i) => (
         <mesh key={zOff} position={[0, 0, zOff]} castShadow={i === 0}>
           <planeGeometry args={[w3d, h3d]} />
           <meshStandardMaterial
@@ -244,20 +262,201 @@ export function Charm3DReliefMesh({
             color="#E8DEC8"
             transparent
             alphaTest={0.12}
-            roughness={0.62}
+            roughness={0.58}
             metalness={0.04}
           />
         </mesh>
       ))}
       {/* Crisp high-DPI front printed face of the 3D charm */}
-      <mesh position={[0, 0, 0.002]} castShadow>
+      <mesh position={[0, 0, 0.0005]} castShadow>
         <planeGeometry args={[w3d, h3d]} />
         <meshStandardMaterial
           map={tex}
           transparent
           alphaTest={0.08}
-          roughness={0.32}
+          roughness={0.28}
           metalness={0.05}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * True 3D Extruded Vietnamese Lettering (Foamex cut letters / Carved wood calligraphy)
+ * rendered from loaded Google Fonts at 1024px high-DPI and extruded along Z directly onto the palm slats.
+ */
+export function Text3DReliefMesh({
+  layer,
+  blindWidth,
+  blindHeight,
+  explodeOffset,
+}: {
+  layer: Text3DItem;
+  blindWidth: number;
+  blindHeight: number;
+  explodeOffset: number;
+}) {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
+  const [aspect, setAspect] = useState(0.45);
+
+  useEffect(() => {
+    const trimmed = layer.text?.trim();
+    if (!trimmed) {
+      setTex(null);
+      return;
+    }
+    let cancelled = false;
+    const fontMeta =
+      FONT_STYLES.find((f) => f.id === layer.fontId) || FONT_STYLES[0];
+
+    async function build() {
+      if (typeof document === "undefined") return;
+      if (document.fonts) {
+        await Promise.allSettled([
+          document.fonts.ready,
+          document.fonts.load(`700 72px ${fontMeta.cssFamily}`),
+          document.fonts.load(`800 72px ${fontMeta.cssFamily}`),
+        ]);
+      }
+      if (cancelled) return;
+
+      const cw = 1024;
+      const isVertical = layer.orientation === "vertical";
+      const ch = isVertical ? 1024 : 512;
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const fontSizePct = layer.fontSizePct || (layer.foamexCut ? 8.2 : 8.4);
+      const basePx = Math.round(cw * (fontSizePct / 100) * 1.15);
+      const fontSize = Math.max(46, Math.min(118, basePx));
+      ctx.font = `${layer.foamexCut ? "800" : "700"} ${fontSize}px ${fontMeta.cssFamily}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (isVertical) {
+        const words = trimmed.split(/\s+/).filter(Boolean);
+        const step = fontSize * 1.18;
+        const startY = ch * 0.45 - ((words.length - 1) * step) / 2;
+        words.forEach((word, idx) => {
+          draw3DRaisedTextLine(ctx, word, cw / 2, startY + idx * step, fontSize, {
+            fillHex: layer.color || "#8B261D",
+            outlineHex: layer.outlineColor,
+            foamexCut: Boolean(layer.foamexCut),
+            withBackingOutline: true,
+            castShadow: false,
+          });
+        });
+
+        if (layer.hasSealStamp) {
+          const sealY = Math.min(ch - 80, startY + words.length * step + 28);
+          ctx.fillStyle = "#9B3528";
+          ctx.fillRect(cw / 2 - 28, sealY, 56, 56);
+          ctx.strokeStyle = "#F5F1E8";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(cw / 2 - 22, sealY + 6, 44, 44);
+          ctx.fillStyle = "#F5F1E8";
+          ctx.font = "700 13px sans-serif";
+          ctx.fillText("ĐỒNG", cw / 2, sealY + 21);
+          ctx.fillText("THỊNH", cw / 2, sealY + 38);
+        }
+      } else {
+        const lines = trimmed
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        const step = fontSize * 1.28;
+        const startY = ch / 2 - ((lines.length - 1) * step) / 2;
+        lines.forEach((line, idx) => {
+          draw3DRaisedTextLine(ctx, line, cw / 2, startY + idx * step, fontSize, {
+            fillHex: layer.foamexCut ? "#FFD629" : layer.color || "#8B261D",
+            outlineHex: layer.foamexCut ? layer.color || "#D61A16" : layer.outlineColor,
+            foamexCut: Boolean(layer.foamexCut),
+            withBackingOutline: true,
+            castShadow: false,
+          });
+        });
+      }
+
+      setAspect(ch / cw);
+      const cTex = new THREE.CanvasTexture(canvas);
+      cTex.colorSpace = THREE.SRGBColorSpace;
+      cTex.anisotropy = 4;
+      cTex.needsUpdate = true;
+      setTex((prev) => {
+        prev?.dispose();
+        return cTex;
+      });
+    }
+
+    void build();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    layer.text,
+    layer.fontId,
+    layer.color,
+    layer.outlineColor,
+    layer.fontSizePct,
+    layer.orientation,
+    layer.foamexCut,
+    layer.hasSealStamp,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      tex?.dispose();
+    };
+  }, [tex]);
+
+  if (!tex) return null;
+
+  const w3d = blindWidth * (layer.orientation === "vertical" ? 0.56 : 0.92);
+  const h3d = w3d * aspect;
+  const px = -blindWidth / 2 + (layer.xPct / 100) * blindWidth;
+  const py = blindHeight / 2 - (layer.yPct / 100) * blindHeight;
+  const pz = 0.0135 + explodeOffset;
+  const rotZ = -((layer.rotationDeg || 0) * Math.PI) / 180;
+
+  return (
+    <group position={[px, py, pz]} rotation={[0, 0, rotZ]}>
+      <mesh position={[0.008, -0.01, -0.009]}>
+        <planeGeometry args={[w3d, h3d]} />
+        <meshBasicMaterial
+          map={tex}
+          color="#160F0B"
+          transparent
+          alphaTest={0.1}
+          opacity={0.35}
+          depthWrite={false}
+        />
+      </mesh>
+      {[-0.006, -0.004, -0.002].map((zOff, idx) => (
+        <mesh key={zOff} position={[0, 0, zOff]} castShadow={idx === 0}>
+          <planeGeometry args={[w3d, h3d]} />
+          <meshStandardMaterial
+            map={tex}
+            color="#E8DEC8"
+            transparent
+            alphaTest={0.14}
+            roughness={0.55}
+            metalness={0.05}
+          />
+        </mesh>
+      ))}
+      <mesh position={[0, 0, 0.0008]} castShadow>
+        <planeGeometry args={[w3d, h3d]} />
+        <meshStandardMaterial
+          map={tex}
+          transparent
+          alphaTest={0.08}
+          roughness={0.22}
+          metalness={0.06}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -268,6 +467,7 @@ export function Charm3DReliefMesh({
 function DetailedPalmBlindAssembly({
   textureUrl,
   charms = [],
+  textLayers = [],
   aspectRatio = 1.45,
   baseSlatHex = "#8E9663",
   bandHex = "#D6C38B",
@@ -298,8 +498,8 @@ function DetailedPalmBlindAssembly({
   const clampedAspect = Math.max(0.55, Math.min(2.0, aspectRatio));
   const width = 2.05;
   const fullHeight = width * clampedAspect;
-  const railHeight = 0.085;
-  const slatCount3D = 84;
+  const railHeight = 0.032;
+  const slatCount3D = 104;
 
   const { bumpMap, alphaMap } = useMemo(
     () => createPalmSlatReliefMaps(slatCount3D),
@@ -523,7 +723,7 @@ function DetailedPalmBlindAssembly({
     return arr;
   }, [stitchCols, width]);
 
-  const slatFlatH = (fullHeight / slatCount3D) * 0.87;
+  const slatFlatH = (fullHeight / slatCount3D) * 0.85;
   const effectiveExplode = Math.max(explodeAmount, storyMode === "exploded" ? 1 : 0);
 
   return (
@@ -532,21 +732,23 @@ function DetailedPalmBlindAssembly({
         <meshStandardMaterial color="#8B6F47" roughness={0.95} />
       </mesh>
       <mesh position={[0, fullHeight / 2 + 0.36, 0]}>
-        <sphereGeometry args={[0.032, 12, 12]} />
+        <sphereGeometry args={[0.024, 12, 12]} />
         <meshStandardMaterial color="#3D2B1F" roughness={0.7} />
       </mesh>
 
-      <mesh
-        ref={railsTopRef}
-        position={[0, fullHeight / 2 + railHeight / 2, 0]}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[width + 0.08, railHeight, 0.044]} />
-        <meshStandardMaterial color={woodRailHex} roughness={0.62} />
-      </mesh>
+      {/* Slender twin split-bamboo clamp strips (authentic palm blind top clamp, NOT a bulky wood picture frame) */}
+      <group ref={railsTopRef as unknown as React.RefObject<THREE.Group>} position={[0, fullHeight / 2 + railHeight / 2, 0]}>
+        <mesh position={[0, 0, 0.0055]} castShadow receiveShadow>
+          <boxGeometry args={[width + 0.03, railHeight, 0.011]} />
+          <meshStandardMaterial color={woodRailHex} roughness={0.62} />
+        </mesh>
+        <mesh position={[0, 0, -0.0055]} castShadow receiveShadow>
+          <boxGeometry args={[width + 0.03, railHeight, 0.011]} />
+          <meshStandardMaterial color={woodRailHex} roughness={0.62} />
+        </mesh>
+      </group>
 
-      {/* LAYER 1: 84 Flat Split Palm-Petiole Slats (~3mm thin strips) */}
+      {/* LAYER 1: 104 Flattened Half-Round Split Palm-Petiole Slats (~3mm light-filtering stalks) */}
       <group ref={slatsGroupRef}>
         <instancedMesh
           ref={instancedSlatsRef}
@@ -554,7 +756,7 @@ function DetailedPalmBlindAssembly({
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[width, slatFlatH, 0.009]} />
+          <boxGeometry args={[width, slatFlatH, 0.0055]} />
           <meshStandardMaterial
             map={palmBaseTex}
             roughness={0.78}
@@ -563,20 +765,20 @@ function DetailedPalmBlindAssembly({
         </instancedMesh>
       </group>
 
-      {/* LAYER 2: Fine 3D Vertical Braided Cotton Stitch Columns (#F4F1EA) */}
+      {/* LAYER 2: Slender Braided Vertical Cotton Stitch Columns (#F4F1EA) */}
       <group ref={stitchesGroupRef}>
         {stitchPositions.map((sx, idx) => (
-          <mesh key={idx} position={[sx, 0, 0.0085]} castShadow>
-            <cylinderGeometry args={[0.0065, 0.0065, fullHeight, 8]} />
+          <mesh key={idx} position={[sx, 0, 0.0048]} castShadow>
+            <cylinderGeometry args={[0.0042, 0.0042, fullHeight, 8]} />
             <meshStandardMaterial color="#F4F1EA" roughness={0.88} />
           </mesh>
         ))}
       </group>
 
-      {/* LAYER 3: Painted / Decorated Face with Slatted Bump & Micro-Gap Alpha Mask */}
+      {/* LAYER 3: Woven Palm Face Texture with Micro-Gap Alpha Slits (charms & text live as 3D layers above!) */}
       <mesh
         ref={artworkPlaneRef}
-        position={[0, 0, 0.0065]}
+        position={[0, 0, 0.0038]}
         castShadow
         receiveShadow
         visible={Boolean(textureUrl) || effectiveExplode > 0.15}
@@ -585,7 +787,7 @@ function DetailedPalmBlindAssembly({
         <meshStandardMaterial
           map={texture}
           bumpMap={bumpMap}
-          bumpScale={0.018}
+          bumpScale={0.014}
           alphaMap={alphaMap}
           alphaTest={0.35}
           transparent
@@ -605,23 +807,37 @@ function DetailedPalmBlindAssembly({
         />
       ))}
 
+      {textLayers.map((tl, idx) => (
+        <Text3DReliefMesh
+          key={tl.id || `txt3d-${idx}`}
+          layer={tl}
+          blindWidth={width}
+          blindHeight={fullHeight}
+          explodeOffset={effectiveExplode * 0.24}
+        />
+      ))}
+
       {showBrocade && (
         <>
-          <mesh position={[-width / 2 + 0.032, 0, 0.012]}>
-            <boxGeometry args={[0.064, fullHeight, 0.014]} />
+          <mesh position={[-width / 2 + 0.02, 0, 0.006]}>
+            <boxGeometry args={[0.036, fullHeight, 0.006]} />
             <meshStandardMaterial color="#8B261D" roughness={0.85} />
           </mesh>
-          <mesh position={[width / 2 - 0.032, 0, 0.012]}>
-            <boxGeometry args={[0.064, fullHeight, 0.014]} />
+          <mesh position={[width / 2 - 0.02, 0, 0.006]}>
+            <boxGeometry args={[0.036, fullHeight, 0.006]} />
             <meshStandardMaterial color="#8B261D" roughness={0.85} />
           </mesh>
         </>
       )}
 
-      {/* LAYER 4: Bottom Wood Clamp Rail + Rolled Palm Bundle + Accessories */}
+      {/* LAYER 4: Slender Bottom Wood Clamp Strip + Rolled Palm Bundle + Accessories */}
       <group ref={bottomRailGroupRef} position={[0, -fullHeight / 2 - railHeight / 2, 0]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[width + 0.08, railHeight, 0.044]} />
+        <mesh position={[0, 0, 0.0055]} castShadow receiveShadow>
+          <boxGeometry args={[width + 0.03, railHeight, 0.011]} />
+          <meshStandardMaterial color={woodRailHex} roughness={0.62} />
+        </mesh>
+        <mesh position={[0, 0, -0.0055]} castShadow receiveShadow>
+          <boxGeometry args={[width + 0.03, railHeight, 0.011]} />
           <meshStandardMaterial color={woodRailHex} roughness={0.62} />
         </mesh>
 

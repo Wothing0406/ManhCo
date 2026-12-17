@@ -24,10 +24,12 @@ import {
   formatVnd,
   ASSEMBLY_MODE_OPTIONS,
   WORKSHOP_AVAILABILITY_LABELS,
+  getSmartCharmPlacement,
   type AssemblyKitMode,
 } from "@/lib/domain";
 import type { WorkshopCardItem } from "@/components/heritage/ArtisanDirectory";
 import { HERO_SHOWCASE_PRESETS } from "@/lib/showcase-presets";
+import { draw3DRaisedTextLine } from "@/lib/showcase-texture";
 import { TILING_PATTERNS } from "@/lib/pattern-generators";
 import {
   Ruler,
@@ -92,6 +94,7 @@ interface TextLayer {
   rotationDeg?: number;
   orientation: "horizontal" | "vertical";
   outline: boolean;
+  foamexCut?: boolean;
   hasSealStamp: boolean;
   xPct: number;
   yPct: number;
@@ -181,6 +184,7 @@ export function PalmBlindStudio() {
     rotationDeg: 0,
     orientation: "vertical",
     outline: true,
+    foamexCut: false,
     hasSealStamp: true,
     xPct: 81,
     yPct: 26,
@@ -257,6 +261,7 @@ export function PalmBlindStudio() {
     layer: "motif" | "text";
   } | null>(null);
   const isCapturingRef = useRef<boolean>(false);
+  const isSurfaceOnlyRef = useRef<boolean>(false);
   const [assetVersion, setAssetVersion] = useState(0);
 
   const selectedMotif = useMemo(
@@ -291,7 +296,9 @@ export function PalmBlindStudio() {
       : [];
     setMotifs(loadedCharms);
     setSelectedMotifId(loadedCharms[0]?.id || null);
-    const isBannerTitle = showcase.id === "xuan_sang_tao_trung_hoi";
+    const isBannerTitle =
+      showcase.textStyle === "banner_foamex" ||
+      showcase.id === "xuan_sang_tao_trung_hoi";
     setTextLayer((prev) => ({
       ...prev,
       text: showcase.text,
@@ -301,9 +308,10 @@ export function PalmBlindStudio() {
       rotationDeg: 0,
       orientation: isBannerTitle ? "horizontal" : "vertical",
       outline: true,
+      foamexCut: isBannerTitle,
       hasSealStamp: !isBannerTitle,
       xPct: isBannerTitle ? 50 : 81,
-      yPct: isBannerTitle ? 34 : 26,
+      yPct: isBannerTitle ? 24 : 26,
     }));
     const atts = ["hemp_rope_hanger", "wooden_qr_tag"];
     if (showcase.showTassels) atts.push("bottom_tassels");
@@ -946,12 +954,14 @@ export function PalmBlindStudio() {
       }
     }
 
-    // 5. Render Physical 3D Relief Charms (multi-layer 2.5D extrusion + cast shadow) vs Flat Painted Ink Patterns
+    // 5. Render Physical 3D Relief Charms vs Flat Painted Ink Patterns
+    // (Skip 3D physical charms when capturing pure woven surface texture for Three.js)
     for (const m of motifs) {
       const mImg = motifImgMapRef.current.get(`${m.svgUrl}::${m.color}`);
       if (!mImg) continue;
       const isPhysicalCharm =
         m.svgUrl.startsWith("/assets/charms/") || m.color === "ORIGINAL";
+      if (isSurfaceOnlyRef.current && isPhysicalCharm) continue;
       const mw = (m.scalePct / 100) * blindW;
       const mh = (mw * mImg.height) / Math.max(1, mImg.width);
       const cx = blindX + (m.xPct / 100) * blindW;
@@ -1015,38 +1025,30 @@ export function PalmBlindStudio() {
     }
     ctx.restore();
 
-    // 7. Calligraphy Text & Seal Stamp (with Zoom & Rotation)
-    if (textLayer.text.trim()) {
+    // 7. Calligraphy & 3D Raised Foamex Text + Seal Stamp
+    if (!isSurfaceOnlyRef.current && textLayer.text.trim()) {
       const fontMeta =
         FONT_STYLES.find((f) => f.id === textLayer.fontId) || FONT_STYLES[0];
       const tx = blindX + (textLayer.xPct / 100) * blindW;
       const ty = wovenY + (textLayer.yPct / 100) * wovenH;
+      const isFoamex = Boolean(textLayer.foamexCut);
 
       ctx.save();
       ctx.translate(tx, ty);
       if (textLayer.rotationDeg) {
         ctx.rotate((textLayer.rotationDeg * Math.PI) / 180);
       }
-      ctx.font = `${textLayer.fontId === "bevietnam" ? "800" : "700"} ${textLayer.fontSize}px ${fontMeta.cssFamily}`;
+      ctx.font = `${textLayer.fontId === "bevietnam" || isFoamex ? "800" : "700"} ${textLayer.fontSize}px ${fontMeta.cssFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
 
       const draw3DWord = (word: string, yPos: number) => {
-        if (textLayer.outline) {
-          ctx.save();
-          ctx.shadowColor = "rgba(20, 14, 10, 0.45)";
-          ctx.shadowBlur = 8;
-          ctx.shadowOffsetX = 2.5;
-          ctx.shadowOffsetY = 4;
-          ctx.lineWidth = Math.max(4.5, textLayer.fontSize * 0.14);
-          ctx.strokeStyle = "rgba(252, 249, 240, 0.94)";
-          ctx.strokeText(word, 0, yPos);
-          ctx.restore();
-        }
-        ctx.fillStyle = textLayer.color;
-        ctx.fillText(word, 0, yPos);
+        draw3DRaisedTextLine(ctx, word, 0, yPos, textLayer.fontSize, {
+          fillHex: isFoamex ? "#FFD629" : textLayer.color,
+          outlineHex: isFoamex ? textLayer.color || "#D61A16" : undefined,
+          foamexCut: isFoamex,
+          withBackingOutline: textLayer.outline,
+        });
       };
 
       if (textLayer.orientation === "vertical") {
@@ -1268,39 +1270,44 @@ export function PalmBlindStudio() {
     return url;
   }, [drawCanvas]);
 
-  // Capture PURE WOVEN FACE (no duplicate wood rails or outer margins) for crisp 3D surface mapping!
-  const captureWovenTextureUrl = useCallback((): string | null => {
-    const src = canvasRef.current;
-    const crop = wovenCropRef.current;
-    if (!src) return null;
-    isCapturingRef.current = true;
-    drawCanvas();
-    let url: string;
-    if (!crop || crop.w <= 10 || crop.h <= 10) {
-      url = src.toDataURL("image/png");
-    } else {
-      const out = document.createElement("canvas");
-      out.width = Math.round(crop.w * 1.5);
-      out.height = Math.round(crop.h * 1.5);
-      const octx = out.getContext("2d");
-      if (!octx) {
+  // Capture PURE WOVEN FACE (surfaceOnly = true strips 3D charms/text so Three.js owns them without ghosting)
+  const captureWovenTextureUrl = useCallback(
+    (surfaceOnly = true): string | null => {
+      const src = canvasRef.current;
+      const crop = wovenCropRef.current;
+      if (!src) return null;
+      isCapturingRef.current = true;
+      isSurfaceOnlyRef.current = surfaceOnly;
+      drawCanvas();
+      let url: string;
+      if (!crop || crop.w <= 10 || crop.h <= 10) {
         url = src.toDataURL("image/png");
       } else {
-        octx.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, out.width, out.height);
-        url = out.toDataURL("image/png");
+        const out = document.createElement("canvas");
+        out.width = Math.round(crop.w * 1.5);
+        out.height = Math.round(crop.h * 1.5);
+        const octx = out.getContext("2d");
+        if (!octx) {
+          url = src.toDataURL("image/png");
+        } else {
+          octx.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, out.width, out.height);
+          url = out.toDataURL("image/png");
+        }
       }
-    }
-    isCapturingRef.current = false;
-    drawCanvas();
-    return url;
-  }, [drawCanvas]);
+      isSurfaceOnlyRef.current = false;
+      isCapturingRef.current = false;
+      drawCanvas();
+      return url;
+    },
+    [drawCanvas]
+  );
 
   useEffect(() => {
     void strokeTick;
     void assetVersion;
     drawCanvas();
     if (viewMode === "inspect3d" || viewMode === "room3d") {
-      const woven = captureWovenTextureUrl();
+      const woven = captureWovenTextureUrl(true);
       if (woven) setRenderedPreviewUrl(woven);
     }
   }, [drawCanvas, strokeTick, assetVersion, viewMode, captureWovenTextureUrl]);
@@ -2290,6 +2297,33 @@ export function PalmBlindStudio() {
                     charms={motifs.filter(
                       (m) => m.svgUrl.startsWith("/assets/charms/") || m.color === "ORIGINAL"
                     )}
+                    textLayers={
+                      textLayer.text.trim()
+                        ? [
+                            {
+                              id: textLayer.id,
+                              text: textLayer.text,
+                              fontId: textLayer.fontId as
+                                | "charm"
+                                | "dancing"
+                                | "playfair"
+                                | "cormorant"
+                                | "bevietnam",
+                              color: textLayer.color,
+                              xPct: textLayer.xPct,
+                              yPct: textLayer.yPct,
+                              fontSizePct: Math.max(
+                                5.5,
+                                Math.min(12.5, (textLayer.fontSize / 40) * 7.8)
+                              ),
+                              rotationDeg: textLayer.rotationDeg || 0,
+                              orientation: textLayer.orientation,
+                              foamexCut: Boolean(textLayer.foamexCut),
+                              hasSealStamp: textLayer.hasSealStamp,
+                            },
+                          ]
+                        : []
+                    }
                     aspectRatio={metrics.heightCm / metrics.widthCm}
                     baseSlatHex={
                       SLAT_COLORS.find((c) => c.code === baseColor)?.hex ||
@@ -2322,6 +2356,33 @@ export function PalmBlindStudio() {
                     charms={motifs.filter(
                       (m) => m.svgUrl.startsWith("/assets/charms/") || m.color === "ORIGINAL"
                     )}
+                    textLayers={
+                      textLayer.text.trim()
+                        ? [
+                            {
+                              id: textLayer.id,
+                              text: textLayer.text,
+                              fontId: textLayer.fontId as
+                                | "charm"
+                                | "dancing"
+                                | "playfair"
+                                | "cormorant"
+                                | "bevietnam",
+                              color: textLayer.color,
+                              xPct: textLayer.xPct,
+                              yPct: textLayer.yPct,
+                              fontSizePct: Math.max(
+                                5.5,
+                                Math.min(12.5, (textLayer.fontSize / 40) * 7.8)
+                              ),
+                              rotationDeg: textLayer.rotationDeg || 0,
+                              orientation: textLayer.orientation,
+                              foamexCut: Boolean(textLayer.foamexCut),
+                              hasSealStamp: textLayer.hasSealStamp,
+                            },
+                          ]
+                        : []
+                    }
                     aspectRatio={metrics.heightCm / metrics.widthCm}
                     woodRailHex={
                       WOOD_RAILS.find((r) => r.code === woodRail)?.hex ||
@@ -3219,7 +3280,26 @@ export function PalmBlindStudio() {
                   {decorMode === "charm" ? (
                     <div className="space-y-3">
                       <div className="rounded-md border border-palm-green/35 bg-palm-green/10 px-3 py-2 text-[11px] text-ink-wood">
-                        <strong>Phụ Kiện Charm Nổi 3D (gắn vật lý):</strong> Cắt gỗ / phù điêu riêng có độ dày nổi khối để gắn lên phôi mành cọ dệt trơn (chọn Kit tự gắn hoặc Đội ngũ gắn sẵn bên dưới).
+                        <strong>Kho Charm Nổi 3D (Tự động căn vị trí):</strong> Bấm chọn bất kỳ phụ kiện nào, hệ thống tự động ghép đúng vị trí cân đối trên mành (góc cành đào, hai bên đèn lồng/liễn, hàng rào chân mành) — hoặc bấm phối nhanh cả bộ bên dưới.
+                      </div>
+
+                      <div className="space-y-1.5 rounded-lg border border-ink-wood/15 bg-linen/50 p-2.5">
+                        <div className="text-[11px] font-bold text-ink-wood">
+                          Tự động phối trọn bộ Charm 3D + Chữ nổi (1 chạm):
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {HERO_SHOWCASE_PRESETS.map((preset) => (
+                            <button
+                              key={`auto-${preset.id}`}
+                              type="button"
+                              onClick={() => applyShowcasePreset(preset)}
+                              className="inline-flex items-center gap-1 rounded-full border border-seal-red/35 bg-paper px-2.5 py-1 text-[10px] font-bold text-seal-red hover:bg-seal-red hover:text-paper"
+                            >
+                              <Sparkles className="h-3 w-3" />
+                              {preset.name.replace("Mành Decor ", "")}
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
                       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-seal-red/45 bg-paper px-3 py-2 text-[11px] font-bold text-seal-red hover:bg-seal-red/5">
@@ -3311,7 +3391,7 @@ export function PalmBlindStudio() {
                             key={m.code}
                             type="button"
                             onClick={() => {
-                              const offset = (motifs.length % 3) * 14 - 10;
+                              const pos = getSmartCharmPlacement(m.code, motifs);
                               const newId = `charm-${m.code}-${Date.now()}`;
                               const newLayer: MotifPlacement = {
                                 id: newId,
@@ -3319,10 +3399,10 @@ export function PalmBlindStudio() {
                                 svgUrl: m.svgUrl,
                                 name: m.name,
                                 color: m.defaultColor || "ORIGINAL",
-                                scalePct: 34,
-                                rotationDeg: 0,
-                                xPct: Math.max(20, Math.min(80, 50 + offset)),
-                                yPct: Math.max(20, Math.min(78, 36 + (motifs.length % 3) * 16)),
+                                scalePct: pos.scalePct,
+                                rotationDeg: pos.rotationDeg,
+                                xPct: pos.xPct,
+                                yPct: pos.yPct,
                               };
                               setMotifs((prev) => [...prev, newLayer]);
                               setSelectedMotifId(newId);
@@ -3857,16 +3937,58 @@ export function PalmBlindStudio() {
               {activeTab === "text" && (
                 <div className="space-y-3">
                   <label className="block font-bold text-ink-wood">
-                    Chữ thư pháp / Tên quán
-                    <input
+                    Chữ nổi 3D / Thư pháp (hỗ trợ xuống dòng)
+                    <textarea
+                      rows={2}
                       value={textLayer.text}
                       onChange={(e) =>
                         setTextLayer((p) => ({ ...p, text: e.target.value }))
                       }
-                      placeholder="VD: An Nhiên"
+                      placeholder={"VD: Xuân Sáng Tạo\nTết Khởi Nghiệp"}
                       className="mt-1 w-full rounded-md border border-ink-wood/20 bg-linen/50 px-3 py-2 text-sm font-semibold"
                     />
                   </label>
+
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTextLayer((p) => ({
+                          ...p,
+                          foamexCut: true,
+                          fontId: "bevietnam",
+                          orientation: "horizontal",
+                          xPct: 50,
+                          yPct: 24,
+                          color: "#E01B16",
+                        }))
+                      }
+                      className={`rounded-md border px-2.5 py-2 font-bold ${
+                        textLayer.foamexCut
+                          ? "border-seal-red bg-seal-red text-paper"
+                          : "border-ink-wood/20 bg-linen text-ink-wood"
+                      }`}
+                    >
+                      Chữ cắt Foamex nổi 3D
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTextLayer((p) => ({
+                          ...p,
+                          foamexCut: false,
+                          fontId: p.fontId === "bevietnam" ? "charm" : p.fontId,
+                        }))
+                      }
+                      className={`rounded-md border px-2.5 py-2 font-bold ${
+                        !textLayer.foamexCut
+                          ? "border-ink-wood bg-ink-wood text-paper"
+                          : "border-ink-wood/20 bg-linen text-ink-wood"
+                      }`}
+                    >
+                      Thư pháp khắc gỗ
+                    </button>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-1.5">
                     {FONT_STYLES.map((f) => (
