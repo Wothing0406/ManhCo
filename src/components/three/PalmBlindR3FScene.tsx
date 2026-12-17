@@ -6,6 +6,7 @@ import { ContactShadows, Environment, OrbitControls, Html } from "@react-three/d
 import * as THREE from "three";
 import { FONT_STYLES } from "@/lib/domain";
 import { draw3DRaisedTextLine } from "@/lib/showcase-texture";
+import { buildExtrudedCharmGeometry } from "@/lib/charm-3d-geometry";
 
 export interface Charm3DItem {
   id: string;
@@ -160,14 +161,14 @@ function ScrollCameraRig({
     const damp = 1 - Math.exp(-4.5 * delta);
     const exp = Math.max(explodeAmount, storyMode === "exploded" ? 1 : 0);
 
-    const baseZ = 3.75 - Math.sin(scrollProgress * Math.PI) * 0.35 + exp * 0.35;
+    const baseZ = 3.98 - Math.sin(scrollProgress * Math.PI) * 0.28 + exp * 0.32;
     const baseX =
       storyMode === "passport"
         ? 0.45
         : exp > 0.25
-          ? 0.9 * exp
-          : 0.18 - scrollProgress * 0.36;
-    const baseY = storyMode === "passport" ? -0.5 : 0.06 - scrollProgress * 0.14;
+          ? 0.85 * exp
+          : 0.14 - scrollProgress * 0.28;
+    const baseY = storyMode === "passport" ? -0.45 : 0.08 - scrollProgress * 0.1;
 
     targetPos.current.set(baseX, baseY, baseZ);
     camera.position.lerp(targetPos.current, damp);
@@ -188,13 +189,16 @@ export function Charm3DReliefMesh({
   blindWidth,
   blindHeight,
   explodeOffset,
+  rollCutY,
 }: {
   charm: Charm3DItem;
   blindWidth: number;
   blindHeight: number;
   explodeOffset: number;
+  rollCutY?: number;
 }) {
   const [tex, setTex] = useState<THREE.Texture | null>(null);
+  const [sourceImg, setSourceImg] = useState<HTMLImageElement | null>(null);
   const [aspect, setAspect] = useState(1);
 
   useEffect(() => {
@@ -206,6 +210,7 @@ export function Charm3DReliefMesh({
       const w = img.naturalWidth || 240;
       const h = img.naturalHeight || 240;
       setAspect(h / Math.max(1, w));
+      setSourceImg(img);
       const canvas = document.createElement("canvas");
       canvas.width = 512;
       canvas.height = Math.max(96, Math.round(512 * (h / Math.max(1, w))));
@@ -230,17 +235,62 @@ export function Charm3DReliefMesh({
     };
   }, [tex]);
 
-  if (!tex) return null;
-
   const w3d = Math.max(0.14, (charm.scalePct / 100) * blindWidth);
   const h3d = w3d * aspect;
+
+  const extrudedGeo = useMemo(() => {
+    if (!sourceImg) return null;
+    return buildExtrudedCharmGeometry(sourceImg, w3d, h3d, 0.011);
+  }, [sourceImg, w3d, h3d]);
+
+  useEffect(() => {
+    return () => {
+      extrudedGeo?.dispose();
+    };
+  }, [extrudedGeo]);
+
+  const materials = useMemo(() => {
+    if (!tex) return null;
+    const frontMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      alphaTest: 0.14,
+      roughness: 0.28,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+    });
+    const sideMat = new THREE.MeshStandardMaterial({
+      color: "#F7F2E7",
+      roughness: 0.48,
+      metalness: 0.03,
+    });
+    return [frontMat, sideMat] as [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial];
+  }, [tex]);
+
+  useEffect(() => {
+    return () => {
+      if (materials) {
+        materials[0].dispose();
+        materials[1].dispose();
+      }
+    };
+  }, [materials]);
+
+  if (!tex || !materials) return null;
+
   const px = -blindWidth / 2 + (charm.xPct / 100) * blindWidth;
   const py = blindHeight / 2 - (charm.yPct / 100) * blindHeight;
-  const pz = 0.011 + explodeOffset;
+  const pz = 0.012 + explodeOffset;
   const rotZ = -((charm.rotationDeg || 0) * Math.PI) / 180;
 
+  if (rollCutY !== undefined && py < rollCutY + 0.02) return null;
+  const rollFadeScale =
+    rollCutY !== undefined
+      ? Math.max(0, Math.min(1, (py - (rollCutY + 0.02)) / 0.12))
+      : 1;
+
   return (
-    <group position={[px, py, pz]} rotation={[0, 0, rotZ]}>
+    <group position={[px, py, pz]} rotation={[0, 0, rotZ]} scale={rollFadeScale}>
       {/* Soft cast shadow onto the horizontal palm slats right behind */}
       <mesh position={[0.008, -0.011, -0.008]}>
         <planeGeometry args={[w3d, h3d]} />
@@ -248,37 +298,18 @@ export function Charm3DReliefMesh({
           map={tex}
           color="#160F0B"
           transparent
-          alphaTest={0.1}
-          opacity={0.32}
+          alphaTest={0.14}
+          opacity={0.3}
           depthWrite={false}
         />
       </mesh>
-      {/* Silhouette-matched thin 3D Foamex/wood extruded edge stack (no boxy frame!) */}
-      {[-0.005, -0.0034, -0.0018].map((zOff, i) => (
-        <mesh key={zOff} position={[0, 0, zOff]} castShadow={i === 0}>
+      {extrudedGeo ? (
+        <mesh geometry={extrudedGeo} material={materials} castShadow receiveShadow />
+      ) : (
+        <mesh position={[0, 0, 0.001]} material={materials[0]} castShadow>
           <planeGeometry args={[w3d, h3d]} />
-          <meshStandardMaterial
-            map={tex}
-            color="#E8DEC8"
-            transparent
-            alphaTest={0.12}
-            roughness={0.58}
-            metalness={0.04}
-          />
         </mesh>
-      ))}
-      {/* Crisp high-DPI front printed face of the 3D charm */}
-      <mesh position={[0, 0, 0.0005]} castShadow>
-        <planeGeometry args={[w3d, h3d]} />
-        <meshStandardMaterial
-          map={tex}
-          transparent
-          alphaTest={0.08}
-          roughness={0.28}
-          metalness={0.05}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
+      )}
     </group>
   );
 }
@@ -292,11 +323,13 @@ export function Text3DReliefMesh({
   blindWidth,
   blindHeight,
   explodeOffset,
+  rollCutY,
 }: {
   layer: Text3DItem;
   blindWidth: number;
   blindHeight: number;
   explodeOffset: number;
+  rollCutY?: number;
 }) {
   const [tex, setTex] = useState<THREE.Texture | null>(null);
   const [aspect, setAspect] = useState(0.45);
@@ -420,43 +453,49 @@ export function Text3DReliefMesh({
   const h3d = w3d * aspect;
   const px = -blindWidth / 2 + (layer.xPct / 100) * blindWidth;
   const py = blindHeight / 2 - (layer.yPct / 100) * blindHeight;
-  const pz = 0.0135 + explodeOffset;
+  const pz = 0.016 + explodeOffset;
   const rotZ = -((layer.rotationDeg || 0) * Math.PI) / 180;
 
+  if (rollCutY !== undefined && py < rollCutY + 0.02) return null;
+  const rollFadeScale =
+    rollCutY !== undefined
+      ? Math.max(0, Math.min(1, (py - (rollCutY + 0.02)) / 0.12))
+      : 1;
+
   return (
-    <group position={[px, py, pz]} rotation={[0, 0, rotZ]}>
-      <mesh position={[0.008, -0.01, -0.009]}>
+    <group position={[px, py, pz]} rotation={[0, 0, rotZ]} scale={rollFadeScale}>
+      <mesh position={[0.008, -0.01, -0.01]}>
         <planeGeometry args={[w3d, h3d]} />
         <meshBasicMaterial
           map={tex}
           color="#160F0B"
           transparent
-          alphaTest={0.1}
+          alphaTest={0.22}
           opacity={0.35}
           depthWrite={false}
         />
       </mesh>
-      {[-0.006, -0.004, -0.002].map((zOff, idx) => (
+      {[-0.0055, -0.0036, -0.0018].map((zOff, idx) => (
         <mesh key={zOff} position={[0, 0, zOff]} castShadow={idx === 0}>
           <planeGeometry args={[w3d, h3d]} />
           <meshStandardMaterial
             map={tex}
-            color="#E8DEC8"
+            color="#F5EFE0"
             transparent
-            alphaTest={0.14}
-            roughness={0.55}
-            metalness={0.05}
+            alphaTest={0.38}
+            roughness={0.5}
+            metalness={0.04}
           />
         </mesh>
       ))}
-      <mesh position={[0, 0, 0.0008]} castShadow>
+      <mesh position={[0, 0, 0.001]} castShadow>
         <planeGeometry args={[w3d, h3d]} />
         <meshStandardMaterial
           map={tex}
           transparent
-          alphaTest={0.08}
+          alphaTest={0.25}
           roughness={0.22}
-          metalness={0.06}
+          metalness={0.05}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -655,21 +694,21 @@ function DetailedPalmBlindAssembly({
     if (stitchesGroupRef.current) {
       stitchesGroupRef.current.position.z = THREE.MathUtils.lerp(
         stitchesGroupRef.current.position.z,
-        0.02 * exp,
+        0.0022 + 0.04 * exp,
         damp
       );
     }
     if (artworkPlaneRef.current) {
       artworkPlaneRef.current.position.z = THREE.MathUtils.lerp(
         artworkPlaneRef.current.position.z,
-        0.0065 + 0.28 * exp,
+        0.0042 + 0.24 * exp,
         damp
       );
     }
     if (railsTopRef.current) {
       railsTopRef.current.position.z = THREE.MathUtils.lerp(
         railsTopRef.current.position.z,
-        0.12 * exp,
+        0.1 * exp,
         damp
       );
     }
@@ -684,11 +723,11 @@ function DetailedPalmBlindAssembly({
       );
       bottomRailGroupRef.current.position.z = THREE.MathUtils.lerp(
         bottomRailGroupRef.current.position.z,
-        0.12 * exp,
+        0.1 * exp,
         damp
       );
 
-      const scaleY = Math.max(0.3, 1 - rollProgress * 0.68);
+      const scaleY = Math.max(0.32, 1 - rollProgress * 0.68);
       const liftY = (fullHeight / 2) * (1 - scaleY);
 
       slatsGroupRef.current.scale.y = THREE.MathUtils.lerp(
@@ -701,6 +740,19 @@ function DetailedPalmBlindAssembly({
         liftY,
         damp
       );
+
+      if (stitchesGroupRef.current) {
+        stitchesGroupRef.current.scale.y = THREE.MathUtils.lerp(
+          stitchesGroupRef.current.scale.y,
+          scaleY,
+          damp
+        );
+        stitchesGroupRef.current.position.y = THREE.MathUtils.lerp(
+          stitchesGroupRef.current.position.y,
+          liftY,
+          damp
+        );
+      }
 
       artworkPlaneRef.current.scale.y = THREE.MathUtils.lerp(
         artworkPlaneRef.current.scale.y,
@@ -725,9 +777,12 @@ function DetailedPalmBlindAssembly({
 
   const slatFlatH = (fullHeight / slatCount3D) * 0.85;
   const effectiveExplode = Math.max(explodeAmount, storyMode === "exploded" ? 1 : 0);
+  const currentScaleY = Math.max(0.32, 1 - rollProgress * 0.68);
+  const rollCutY =
+    rollProgress > 0.02 ? fullHeight / 2 - fullHeight * currentScaleY : undefined;
 
   return (
-    <group ref={pivotRef} position={[0, -0.04, 0]}>
+    <group ref={pivotRef} position={[0, -0.09, 0]}>
       <mesh geometry={ropeGeometry}>
         <meshStandardMaterial color="#8B6F47" roughness={0.95} />
       </mesh>
@@ -736,19 +791,25 @@ function DetailedPalmBlindAssembly({
         <meshStandardMaterial color="#3D2B1F" roughness={0.7} />
       </mesh>
 
-      {/* Slender twin split-bamboo clamp strips (authentic palm blind top clamp, NOT a bulky wood picture frame) */}
+      {/* Slender twin split-bamboo clamp strips + knotted stitch bindings */}
       <group ref={railsTopRef as unknown as React.RefObject<THREE.Group>} position={[0, fullHeight / 2 + railHeight / 2, 0]}>
         <mesh position={[0, 0, 0.0055]} castShadow receiveShadow>
-          <boxGeometry args={[width + 0.03, railHeight, 0.011]} />
+          <boxGeometry args={[width + 0.03, railHeight, 0.01]} />
           <meshStandardMaterial color={woodRailHex} roughness={0.62} />
         </mesh>
         <mesh position={[0, 0, -0.0055]} castShadow receiveShadow>
-          <boxGeometry args={[width + 0.03, railHeight, 0.011]} />
+          <boxGeometry args={[width + 0.03, railHeight, 0.01]} />
           <meshStandardMaterial color={woodRailHex} roughness={0.62} />
         </mesh>
+        {stitchPositions.map((sx, idx) => (
+          <mesh key={`top-knot-${idx}`} position={[sx, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.011, 0.0032, 8, 14]} />
+            <meshStandardMaterial color="#F4F1EA" roughness={0.9} />
+          </mesh>
+        ))}
       </group>
 
-      {/* LAYER 1: 104 Flattened Half-Round Split Palm-Petiole Slats (~3mm light-filtering stalks) */}
+      {/* LAYER 1: 104 Flattened Split Palm-Petiole Slats (~3mm light-filtering stalks) */}
       <group ref={slatsGroupRef}>
         <instancedMesh
           ref={instancedSlatsRef}
@@ -765,20 +826,20 @@ function DetailedPalmBlindAssembly({
         </instancedMesh>
       </group>
 
-      {/* LAYER 2: Slender Braided Vertical Cotton Stitch Columns (#F4F1EA) */}
+      {/* LAYER 2: Slender Braided Vertical Cotton Stitch Columns (woven strictly WITH slats & BEHIND 3D ornaments) */}
       <group ref={stitchesGroupRef}>
         {stitchPositions.map((sx, idx) => (
-          <mesh key={idx} position={[sx, 0, 0.0048]} castShadow>
-            <cylinderGeometry args={[0.0042, 0.0042, fullHeight, 8]} />
-            <meshStandardMaterial color="#F4F1EA" roughness={0.88} />
+          <mesh key={idx} position={[sx, 0, 0.0022]} castShadow>
+            <cylinderGeometry args={[0.0035, 0.0035, fullHeight, 8]} />
+            <meshStandardMaterial color="#F4F1EA" roughness={0.9} />
           </mesh>
         ))}
       </group>
 
-      {/* LAYER 3: Woven Palm Face Texture with Micro-Gap Alpha Slits (charms & text live as 3D layers above!) */}
+      {/* LAYER 3: Woven Palm Face Texture with Micro-Gap Alpha Slits (charms & text live as extruded 3D layers above!) */}
       <mesh
         ref={artworkPlaneRef}
-        position={[0, 0, 0.0038]}
+        position={[0, 0, 0.0042]}
         castShadow
         receiveShadow
         visible={Boolean(textureUrl) || effectiveExplode > 0.15}
@@ -804,6 +865,7 @@ function DetailedPalmBlindAssembly({
           blindWidth={width}
           blindHeight={fullHeight}
           explodeOffset={effectiveExplode * 0.24}
+          rollCutY={rollCutY}
         />
       ))}
 
@@ -814,6 +876,7 @@ function DetailedPalmBlindAssembly({
           blindWidth={width}
           blindHeight={fullHeight}
           explodeOffset={effectiveExplode * 0.24}
+          rollCutY={rollCutY}
         />
       ))}
 
@@ -842,11 +905,11 @@ function DetailedPalmBlindAssembly({
         </mesh>
 
         {rollProgress > 0.04 && (
-          <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0.03, 0.035]} castShadow>
+          <mesh rotation={[0, 0, Math.PI / 2]} position={[0, railHeight * 0.9, 0.032]} castShadow>
             <cylinderGeometry
-              args={[0.045 + rollProgress * 0.1, 0.045 + rollProgress * 0.1, width, 18]}
+              args={[0.028 + rollProgress * 0.06, 0.028 + rollProgress * 0.06, width, 18]}
             />
-            <meshStandardMaterial map={palmBaseTex} color={baseSlatHex} roughness={0.8} />
+            <meshStandardMaterial color={baseSlatHex} roughness={0.76} bumpMap={bumpMap} bumpScale={0.008} />
           </mesh>
         )}
 
@@ -854,11 +917,11 @@ function DetailedPalmBlindAssembly({
           [-0.68, -0.34, 0, 0.34, 0.68].map((tx) => (
             <group key={tx} position={[tx, -railHeight / 2 - 0.075, 0]}>
               <mesh>
-                <cylinderGeometry args={[0.009, 0.019, 0.15, 8]} />
+                <cylinderGeometry args={[0.0075, 0.016, 0.14, 8]} />
                 <meshStandardMaterial color="#8B261D" roughness={0.9} />
               </mesh>
-              <mesh position={[0, 0.075, 0]}>
-                <sphereGeometry args={[0.018, 8, 8]} />
+              <mesh position={[0, 0.07, 0]}>
+                <sphereGeometry args={[0.014, 8, 8]} />
                 <meshStandardMaterial color="#D6C38B" roughness={0.7} />
               </mesh>
             </group>
@@ -867,15 +930,19 @@ function DetailedPalmBlindAssembly({
         {showChimes &&
           [-width / 2 + 0.12, width / 2 - 0.12].map((cx) => (
             <mesh key={cx} position={[cx, -railHeight / 2 - 0.13, 0.01]}>
-              <cylinderGeometry args={[0.024, 0.024, 0.22, 12]} />
+              <cylinderGeometry args={[0.022, 0.022, 0.22, 12]} />
               <meshStandardMaterial color="#C8AC6B" roughness={0.55} />
             </mesh>
           ))}
 
         {showQrTag && (
-          <group position={[width / 2 - 0.22, -railHeight / 2 - 0.1, 0.015]}>
+          <group position={[width / 2 - 0.18, -railHeight / 2 - 0.068, 0.006]}>
+            <mesh position={[0, 0.048, 0]}>
+              <torusGeometry args={[0.012, 0.0025, 8, 14]} />
+              <meshStandardMaterial color="#B89B5E" roughness={0.5} />
+            </mesh>
             <mesh castShadow>
-              <boxGeometry args={[0.28, 0.15, 0.018]} />
+              <boxGeometry args={[0.16, 0.085, 0.008]} />
               <meshStandardMaterial color="#D6C38B" roughness={0.65} />
             </mesh>
           </group>
@@ -932,7 +999,7 @@ export function PalmBlindR3FScene(props: PalmBlind3DProps) {
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [0, 0.02, props.enableZoom ? 3.15 : 3.45], fov: 42 }}
+          camera={{ position: [0, 0.06, props.enableZoom ? 3.35 : 3.95], fov: 42 }}
           gl={{ antialias: true, alpha: true }}
         >
           <ambientLight intensity={props.sunlightBoost ? 0.8 : 0.62} />

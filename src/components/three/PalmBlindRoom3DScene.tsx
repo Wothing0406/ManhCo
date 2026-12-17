@@ -353,25 +353,36 @@ function RoomSceneObjects({
           />
         </mesh>
 
-        {/* True 3D Extruded Relief Charms & 3D Text floating cleanly on the blind in the 3D Room */}
-        {charms.map((ch) => (
-          <Charm3DReliefMesh
-            key={ch.id}
-            charm={ch}
-            blindWidth={baseW}
-            blindHeight={fullH}
-            explodeOffset={explodedTeachingView ? 0.16 : 0}
-          />
-        ))}
-        {textLayers.map((tl, idx) => (
-          <Text3DReliefMesh
-            key={tl.id || `room-txt-${idx}`}
-            layer={tl}
-            blindWidth={baseW}
-            blindHeight={fullH}
-            explodeOffset={explodedTeachingView ? 0.16 : 0}
-          />
-        ))}
+        {/* True 3D Extruded Relief Charms & 3D Text linked to blind rollup */}
+        {(() => {
+          const rScaleY = Math.max(0.28, 1 - rollProgress * 0.7);
+          const roomRollCutY =
+            rollProgress > 0.02 ? fullH / 2 - fullH * rScaleY : undefined;
+          return (
+            <>
+              {charms.map((ch) => (
+                <Charm3DReliefMesh
+                  key={ch.id}
+                  charm={ch}
+                  blindWidth={baseW}
+                  blindHeight={fullH}
+                  explodeOffset={explodedTeachingView ? 0.16 : 0}
+                  rollCutY={roomRollCutY}
+                />
+              ))}
+              {textLayers.map((tl, idx) => (
+                <Text3DReliefMesh
+                  key={tl.id || `room-txt-${idx}`}
+                  layer={tl}
+                  blindWidth={baseW}
+                  blindHeight={fullH}
+                  explodeOffset={explodedTeachingView ? 0.16 : 0}
+                  rollCutY={roomRollCutY}
+                />
+              ))}
+            </>
+          );
+        })()}
 
         {/* 3D Teaching Exploded Layers: Cột chỉ dệt dọc & Hàng nan cọ phôi */}
         {explodedTeachingView && (
@@ -406,11 +417,11 @@ function RoomSceneObjects({
             <meshStandardMaterial color={woodRailHex} roughness={0.6} />
           </mesh>
           {rollProgress > 0.05 && (
-            <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0.03, 0.04]} castShadow>
+            <mesh rotation={[0, 0, Math.PI / 2]} position={[0, railH * 0.9, 0.028]} castShadow>
               <cylinderGeometry
-                args={[0.04 + rollProgress * 0.09, 0.04 + rollProgress * 0.09, baseW, 16]}
+                args={[0.025 + rollProgress * 0.055, 0.025 + rollProgress * 0.055, baseW, 16]}
               />
-              <meshStandardMaterial color={baseSlatHex} roughness={0.8} />
+              <meshStandardMaterial color={baseSlatHex} roughness={0.76} bumpMap={bumpMap} bumpScale={0.008} />
             </mesh>
           )}
           {showTassels &&

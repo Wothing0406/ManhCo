@@ -78,8 +78,8 @@ export function Storyboard3DHero({
       : 0;
 
   const rollProgress =
-    scrollPct >= 0.66
-      ? Math.sin(((scrollPct - 0.66) / 0.34) * Math.PI) * 0.55
+    scrollPct >= 0.68
+      ? Math.sin(((scrollPct - 0.68) / 0.32) * Math.PI) * 0.42
       : 0;
 
   const storyMode =
