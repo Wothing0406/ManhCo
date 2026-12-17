@@ -4,7 +4,11 @@ import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import { createPalmSlatReliefMaps } from "./PalmBlindR3FScene";
+import {
+  createPalmSlatReliefMaps,
+  Charm3DReliefMesh,
+  type Charm3DItem,
+} from "./PalmBlindR3FScene";
 
 export type RoomEnvironmentType = "tea_room" | "wooden_cafe" | "atk_stilt";
 export type RoomDaylightMood = "morning" | "noon" | "lantern";
@@ -12,6 +16,7 @@ export type RoomCameraPreset = "overview" | "wall" | "closeup";
 
 export interface PalmBlindRoom3DProps {
   textureUrl?: string | null;
+  charms?: Charm3DItem[];
   aspectRatio?: number;
   woodRailHex?: string;
   baseSlatHex?: string;
@@ -75,6 +80,7 @@ function CameraPresetRig({ preset }: { preset: RoomCameraPreset }) {
 
 function RoomSceneObjects({
   textureUrl,
+  charms = [],
   aspectRatio = 1.45,
   woodRailHex = "#3D2B1F",
   baseSlatHex = "#8B935E",
@@ -342,6 +348,17 @@ function RoomSceneObjects({
             side={THREE.DoubleSide}
           />
         </mesh>
+
+        {/* True 3D Extruded Relief Charms floating in front of the blind in the 3D Room */}
+        {charms.map((ch) => (
+          <Charm3DReliefMesh
+            key={ch.id}
+            charm={ch}
+            blindWidth={baseW}
+            blindHeight={fullH}
+            explodeOffset={explodedTeachingView ? 0.16 : 0}
+          />
+        ))}
 
         {/* 3D Teaching Exploded Layers: Cột chỉ dệt dọc & Hàng nan cọ phôi */}
         {explodedTeachingView && (

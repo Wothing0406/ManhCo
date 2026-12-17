@@ -165,7 +165,7 @@ function ScrollCameraRig({
  *   so 100% of brushstrokes, motifs, and calligraphy stay crisp while sunlight shines between slats!
  * - Fine vertical woven cotton threads (#F4F1EA) + top/bottom beveled wood clamp rails + QR wooden tag
  */
-function Charm3DReliefMesh({
+export function Charm3DReliefMesh({
   charm,
   blindWidth,
   blindHeight,

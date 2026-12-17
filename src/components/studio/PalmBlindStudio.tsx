@@ -2293,6 +2293,9 @@ export function PalmBlindStudio() {
                 <div className="w-full space-y-3">
                   <PalmBlindRoom3DScene
                     textureUrl={renderedPreviewUrl}
+                    charms={motifs.filter(
+                      (m) => m.svgUrl.startsWith("/assets/charms/") || m.color === "ORIGINAL"
+                    )}
                     aspectRatio={metrics.heightCm / metrics.widthCm}
                     woodRailHex={
                       WOOD_RAILS.find((r) => r.code === woodRail)?.hex ||
