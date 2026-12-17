@@ -216,16 +216,16 @@ export function HomeClient() {
           <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
+                src: "/images/community/khoi-nghiep-tuong-lai-trung-hoi.jpg",
+                caption: "Đan xen hoài cổ & cái mới: Học sinh Định Hóa trong trang phục Tày cùng Mành Cọ Decor Khởi Nghiệp",
+              },
+              {
                 src: "/images/community/decor-tet-trung-hoi-1.jpg",
                 caption: "Thành phẩm Mành Cọ Decor Tết trưng bày cùng học sinh Định Hóa",
               },
               {
                 src: "/images/community/gan-decor-thu-cong-1.jpg",
-                caption: "Trải nghiệm tự tay gắn phụ kiện trang trí lên phôi mành cọ",
-              },
-              {
-                src: "/images/community/gan-decor-thu-cong-2.jpg",
-                caption: "Sắp xếp từng chi tiết decor nổi 3D theo bố cục thiết kế",
+                caption: "Trải nghiệm tự tay gắn phụ kiện trang trí nổi 3D lên phôi mành cọ",
               },
               {
                 src: "/images/community/trung-bay-ocop-trung-hoi.jpg",

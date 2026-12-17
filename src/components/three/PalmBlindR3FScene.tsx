@@ -181,26 +181,25 @@ export function Charm3DReliefMesh({
 
   useEffect(() => {
     let cancelled = false;
-    const loader = new THREE.TextureLoader();
-    loader.setCrossOrigin("anonymous");
-    loader.load(
-      charm.svgUrl,
-      (loaded) => {
-        if (cancelled) {
-          loaded.dispose();
-          return;
-        }
-        loaded.colorSpace = THREE.SRGBColorSpace;
-        loaded.anisotropy = 4;
-        const img = loaded.image as { width?: number; height?: number } | undefined;
-        if (img?.width && img?.height) {
-          setAspect(img.height / Math.max(1, img.width));
-        }
-        setTex(loaded);
-      },
-      undefined,
-      () => {}
-    );
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (cancelled) return;
+      const w = img.naturalWidth || 240;
+      const h = img.naturalHeight || 240;
+      setAspect(h / Math.max(1, w));
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = Math.max(64, Math.round(256 * (h / Math.max(1, w))));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const cTex = new THREE.CanvasTexture(canvas);
+      cTex.colorSpace = THREE.SRGBColorSpace;
+      cTex.needsUpdate = true;
+      setTex(cTex);
+    };
+    img.src = charm.svgUrl;
     return () => {
       cancelled = true;
     };
@@ -740,6 +739,8 @@ export function PalmBlindR3FScene(props: PalmBlind3DProps) {
               far={4}
               color="#3D2B1F"
             />
+          </Suspense>
+          <Suspense fallback={null}>
             <Environment preset="apartment" />
           </Suspense>
 

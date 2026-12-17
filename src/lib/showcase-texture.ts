@@ -34,9 +34,10 @@ export async function renderShowcaseBlindTexture(
   const scenicMeta = SCENIC_ARTWORKS.find(
     (s) => s.code === preset.scenicArtworkCode
   );
-  const [slatImg, scenicImg] = await Promise.all([
+  const [slatImg, scenicImg, ...charmImgs] = await Promise.all([
     loadImage("/textures/palm-slats-pure.jpg"),
     scenicMeta ? loadImage(scenicMeta.imageUrl) : Promise.resolve(null),
+    ...(preset.decorCharms || []).map((c) => loadImage(c.svgUrl)),
   ]);
 
   // 1. Base palm slats grain
@@ -127,39 +128,85 @@ export async function renderShowcaseBlindTexture(
     ctx.fillRect(sx - 1.1, 0, 2.2, h);
   }
 
-  // 6. Vietnamese Word-Stacked Calligraphy & Crimson Seal in quiet upper-right sky
+  // 5.5 Render 2.5D Physical Relief Decor Charms onto Showcase Preview
+  const charms = preset.decorCharms || [];
+  charms.forEach((ch, idx) => {
+    const cImg = charmImgs[idx];
+    if (!cImg) return;
+    const cw = (ch.scalePct / 100) * w;
+    const chH = (cw * (cImg.height || 1)) / Math.max(1, cImg.width || 1);
+    const cx = (ch.xPct / 100) * w;
+    const cy = (ch.yPct / 100) * h;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (ch.rotationDeg) ctx.rotate((ch.rotationDeg * Math.PI) / 180);
+
+    // Cast shadow on slats
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.shadowColor = "rgba(20, 14, 10, 0.7)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 5;
+    ctx.shadowOffsetY = 7;
+    ctx.drawImage(cImg, -cw / 2, -chH / 2, cw, chH);
+    ctx.restore();
+
+    // 3D wooden edge rim extrusion
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.filter = "brightness(0.45) sepia(0.55)";
+    ctx.drawImage(cImg, -cw / 2 + 3, -chH / 2 + 4, cw, chH);
+    ctx.restore();
+
+    ctx.globalAlpha = 1;
+    ctx.drawImage(cImg, -cw / 2, -chH / 2, cw, chH);
+    ctx.restore();
+  });
+
+  // 6. Vietnamese Calligraphy & Crimson Seal Stamp
   const fontMeta =
     FONT_STYLES.find((f) => f.id === preset.fontId) || FONT_STYLES[0];
-  const fontSize = Math.round(w * 0.082);
-  const tx = w * 0.81;
+  const isBanner = preset.id === "xuan_sang_tao_trung_hoi";
+  const fontSize = Math.round(w * (isBanner ? 0.088 : 0.082));
   const words = preset.text.trim().split(/\s+/).filter(Boolean);
-  const step = fontSize * 1.15;
-  const startY = h * 0.14;
 
   ctx.save();
   ctx.font = `700 ${fontSize}px ${fontMeta.cssFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  words.forEach((word, idx) => {
-    const cy = startY + idx * step;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "rgba(245, 241, 232, 0.82)";
-    ctx.strokeText(word, tx, cy);
-    ctx.fillStyle = preset.inkColor;
-    ctx.fillText(word, tx, cy);
-  });
 
-  // Crimson Artisan Seal Stamp right below the calligraphy
-  const sealY = startY + words.length * step + 8;
-  ctx.fillStyle = "#9B3528";
-  ctx.fillRect(tx - 16, sealY, 32, 32);
-  ctx.strokeStyle = "#F5F1E8";
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(tx - 13, sealY + 3, 26, 26);
-  ctx.fillStyle = "#F5F1E8";
-  ctx.font = "700 8px sans-serif";
-  ctx.fillText("ĐỒNG", tx, sealY + 12);
-  ctx.fillText("THỊNH", tx, sealY + 22);
+  if (isBanner) {
+    const tx = w * 0.5;
+    const ty = h * 0.34;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "rgba(255, 245, 210, 0.95)";
+    ctx.strokeText(preset.text, tx, ty);
+    ctx.fillStyle = preset.inkColor;
+    ctx.fillText(preset.text, tx, ty);
+  } else {
+    const tx = w * 0.81;
+    const step = fontSize * 1.15;
+    const startY = h * 0.14;
+    words.forEach((word, idx) => {
+      const cy = startY + idx * step;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(245, 241, 232, 0.82)";
+      ctx.strokeText(word, tx, cy);
+      ctx.fillStyle = preset.inkColor;
+      ctx.fillText(word, tx, cy);
+    });
+
+    const sealY = startY + words.length * step + 8;
+    ctx.fillStyle = "#9B3528";
+    ctx.fillRect(tx - 16, sealY, 32, 32);
+    ctx.strokeStyle = "#F5F1E8";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(tx - 13, sealY + 3, 26, 26);
+    ctx.fillStyle = "#F5F1E8";
+    ctx.font = "700 8px sans-serif";
+    ctx.fillText("ĐỒNG", tx, sealY + 12);
+    ctx.fillText("THỊNH", tx, sealY + 22);
+  }
   ctx.restore();
 
   return canvas.toDataURL("image/png");

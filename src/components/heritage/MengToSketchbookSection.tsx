@@ -86,11 +86,11 @@ export function MengToSketchbookSection() {
             Tập Họa Bì Mành Cọ · Làng Bầng, Định Hóa
           </p>
           <h2 className="mt-2 font-display text-3xl font-bold leading-snug text-ink-wood sm:text-4xl">
-            Bốn Tác Phẩm Thủy Mặc Trên Nan Cọ Thật
+            Bốn Mẫu Mành Cọ Decor 3D · Hoài Cổ &amp; Hiện Đại
           </h2>
           <p className="mt-3 font-serif text-base leading-relaxed text-ink-earth sm:text-lg">
             Kéo chiếc kính lúp đồng đặt trên trang sách để soi cận cảnh từng thớ
-            nan cọ phơi nắng, đường chỉ thắt nhịp và nét màu thủy mặc thủ công.
+            nan cọ phơi nắng, đường chỉ thắt nhịp và phụ kiện Decor nổi 3D thủ công.
           </p>
         </div>
 

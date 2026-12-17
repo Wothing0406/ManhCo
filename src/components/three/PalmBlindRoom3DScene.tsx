@@ -428,6 +428,8 @@ export function PalmBlindRoom3DScene(props: PalmBlindRoom3DProps) {
               far={4}
               color="#241A13"
             />
+          </Suspense>
+          <Suspense fallback={null}>
             <Environment preset="apartment" />
           </Suspense>
           <OrbitControls
