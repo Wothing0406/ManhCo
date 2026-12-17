@@ -5,8 +5,19 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls, Html } from "@react-three/drei";
 import * as THREE from "three";
 
+export interface Charm3DItem {
+  id: string;
+  svgUrl: string;
+  name?: string;
+  xPct: number;
+  yPct: number;
+  scalePct: number;
+  rotationDeg?: number;
+}
+
 export interface PalmBlind3DProps {
   textureUrl?: string | null;
+  charms?: Charm3DItem[];
   aspectRatio?: number;
   baseSlatHex?: string;
   bandHex?: string;
@@ -154,8 +165,99 @@ function ScrollCameraRig({
  *   so 100% of brushstrokes, motifs, and calligraphy stay crisp while sunlight shines between slats!
  * - Fine vertical woven cotton threads (#F4F1EA) + top/bottom beveled wood clamp rails + QR wooden tag
  */
+function Charm3DReliefMesh({
+  charm,
+  blindWidth,
+  blindHeight,
+  explodeOffset,
+}: {
+  charm: Charm3DItem;
+  blindWidth: number;
+  blindHeight: number;
+  explodeOffset: number;
+}) {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
+  const [aspect, setAspect] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    loader.load(
+      charm.svgUrl,
+      (loaded) => {
+        if (cancelled) {
+          loaded.dispose();
+          return;
+        }
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.anisotropy = 4;
+        const img = loaded.image as { width?: number; height?: number } | undefined;
+        if (img?.width && img?.height) {
+          setAspect(img.height / Math.max(1, img.width));
+        }
+        setTex(loaded);
+      },
+      undefined,
+      () => {}
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [charm.svgUrl]);
+
+  useEffect(() => {
+    return () => {
+      tex?.dispose();
+    };
+  }, [tex]);
+
+  if (!tex) return null;
+
+  const w3d = Math.max(0.14, (charm.scalePct / 100) * blindWidth);
+  const h3d = w3d * aspect;
+  const px = -blindWidth / 2 + (charm.xPct / 100) * blindWidth;
+  const py = blindHeight / 2 - (charm.yPct / 100) * blindHeight;
+  const pz = 0.036 + explodeOffset;
+  const rotZ = -((charm.rotationDeg || 0) * Math.PI) / 180;
+  const slabDepth = 0.024;
+
+  return (
+    <group position={[px, py, pz]} rotation={[0, 0, rotZ]}>
+      {/* Soft cast shadow onto slats behind */}
+      <mesh position={[0.014, -0.016, -0.024]}>
+        <planeGeometry args={[w3d * 0.94, h3d * 0.94]} />
+        <meshBasicMaterial color="#1A1410" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+      {/* Physical 3D extruded wood/relief backing core */}
+      <mesh position={[0, 0, -slabDepth / 2]} castShadow receiveShadow>
+        <boxGeometry args={[w3d * 0.86, h3d * 0.86, slabDepth]} />
+        <meshStandardMaterial color="#C8A26A" roughness={0.68} metalness={0.05} />
+      </mesh>
+      {/* Crisp front face of the 3D charm */}
+      <mesh position={[0, 0, 0.002]} castShadow>
+        <planeGeometry args={[w3d, h3d]} />
+        <meshStandardMaterial
+          map={tex}
+          transparent
+          alphaTest={0.08}
+          roughness={0.42}
+          metalness={0.04}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      {/* Brass mounting pin at top */}
+      <mesh position={[0, h3d * 0.42, 0.005]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.012, 0.012, 0.016, 12]} />
+        <meshStandardMaterial color="#D6A93E" roughness={0.35} metalness={0.65} />
+      </mesh>
+    </group>
+  );
+}
+
 function DetailedPalmBlindAssembly({
   textureUrl,
+  charms = [],
   aspectRatio = 1.45,
   baseSlatHex = "#8E9663",
   bandHex = "#D6C38B",
@@ -483,6 +585,16 @@ function DetailedPalmBlindAssembly({
         />
       </mesh>
 
+      {charms.map((ch) => (
+        <Charm3DReliefMesh
+          key={ch.id}
+          charm={ch}
+          blindWidth={width}
+          blindHeight={fullHeight}
+          explodeOffset={effectiveExplode * 0.24}
+        />
+      ))}
+
       {showBrocade && (
         <>
           <mesh position={[-width / 2 + 0.032, 0, 0.012]}>
@@ -561,7 +673,7 @@ function DetailedPalmBlindAssembly({
           <Html position={[-0.1, -0.58, 0.32]} center>
             <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-paper/30 bg-seal-red/95 px-2.5 py-1 text-[10px] font-bold text-paper shadow-lg">
               <span className="h-2 w-2 rounded-full bg-palm-gold" />
-              Tranh vẽ thủy mặc &amp; Nẹp gỗ
+              Phụ kiện Decor 3D &amp; Nẹp gỗ
             </div>
           </Html>
         </>

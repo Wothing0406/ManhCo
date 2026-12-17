@@ -232,6 +232,7 @@ export function Storyboard3DHero({
           <div className="relative lg:col-span-6">
             <PalmBlindR3FScene
               textureUrl={textureUrl}
+              charms={preset.decorCharms || []}
               aspectRatio={1.42}
               baseSlatHex={baseHex}
               bandHex={bandHex}

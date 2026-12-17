@@ -43,7 +43,17 @@ export interface ResultDesignDto {
     attachments?: string[];
     assemblyMode?: "DIY_KIT" | "PRE_ASSEMBLED";
     textLayers?: { text?: string }[];
-    motifs?: Array<{ name?: string; physicalWidthCm?: number }>;
+    motifs?: Array<{
+      id?: string;
+      svgUrl?: string;
+      name?: string;
+      color?: string;
+      xPct?: number;
+      yPct?: number;
+      scalePct?: number;
+      rotationDeg?: number;
+      physicalWidthCm?: number;
+    }>;
   };
 }
 
@@ -235,6 +245,24 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
             ) : (
               <PalmBlindR3FScene
                 textureUrl={design.proceduralPreviewUrl}
+                charms={(design.canvasStateJson?.motifs || [])
+                  .filter(
+                    (m): m is Required<Pick<typeof m, "svgUrl">> & typeof m =>
+                      Boolean(
+                        m.svgUrl &&
+                          (m.svgUrl.startsWith("/assets/charms/") ||
+                            m.color === "ORIGINAL")
+                      )
+                  )
+                  .map((m, idx) => ({
+                    id: m.id || `res-charm-${idx}`,
+                    svgUrl: m.svgUrl,
+                    name: m.name,
+                    xPct: m.xPct ?? 50,
+                    yPct: m.yPct ?? 50,
+                    scalePct: m.scalePct ?? 32,
+                    rotationDeg: m.rotationDeg ?? 0,
+                  }))}
                 aspectRatio={design.heightCm / design.widthCm}
                 sunlightBoost={true}
                 autoSway={false}

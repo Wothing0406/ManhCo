@@ -63,7 +63,24 @@ export async function renderShowcaseBlindTexture(
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
 
-  // 3. Full-Blind Watercolor Scenic Artwork blended via MULTIPLY into the palm fibers!
+  // 2.5 Horizontal accent slat bands (when plain woven blank has bandStyle)
+  if (preset.bandStyle !== "none") {
+    const bandMeta =
+      SLAT_COLORS.find((c) => c.code === preset.bandColor) || SLAT_COLORS[2];
+    ctx.save();
+    ctx.globalCompositeOperation = "color";
+    ctx.globalAlpha = 0.65;
+    ctx.fillStyle = bandMeta.hex;
+    if (preset.bandStyle === "center") {
+      ctx.fillRect(0, h * 0.4, w, h * 0.2);
+    } else if (preset.bandStyle === "double") {
+      ctx.fillRect(0, h * 0.14, w, h * 0.11);
+      ctx.fillRect(0, h * 0.75, w, h * 0.11);
+    }
+    ctx.restore();
+  }
+
+  // 3. Optional Scenic Artwork (if any)
   if (scenicImg) {
     ctx.save();
     ctx.globalCompositeOperation = "multiply";

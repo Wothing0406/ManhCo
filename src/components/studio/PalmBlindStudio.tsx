@@ -276,20 +276,34 @@ export function PalmBlindStudio() {
     setTilingPatternCode("NONE");
     setScenicArtworkCode(showcase.scenicArtworkCode || "NONE");
     setScenicOpacity(90);
-    setMotifs([]);
-    setSelectedMotifId(null);
+    const loadedCharms: MotifPlacement[] = Array.isArray(showcase.decorCharms)
+      ? showcase.decorCharms.map((ch) => ({
+          id: ch.id,
+          code: ch.id,
+          svgUrl: ch.svgUrl,
+          name: ch.name || "Charm 3D",
+          color: "ORIGINAL",
+          scalePct: ch.scalePct,
+          rotationDeg: ch.rotationDeg || 0,
+          xPct: ch.xPct,
+          yPct: ch.yPct,
+        }))
+      : [];
+    setMotifs(loadedCharms);
+    setSelectedMotifId(loadedCharms[0]?.id || null);
+    const isBannerTitle = showcase.id === "xuan_sang_tao_trung_hoi";
     setTextLayer((prev) => ({
       ...prev,
       text: showcase.text,
       fontId: showcase.fontId,
       color: showcase.inkColor,
-      fontSize: Math.max(28, Math.min(52, Math.round(showcase.widthCm * 0.65))),
+      fontSize: Math.max(26, Math.min(48, Math.round(showcase.widthCm * 0.55))),
       rotationDeg: 0,
-      orientation: "vertical",
+      orientation: isBannerTitle ? "horizontal" : "vertical",
       outline: true,
-      hasSealStamp: true,
-      xPct: 81,
-      yPct: 26,
+      hasSealStamp: !isBannerTitle,
+      xPct: isBannerTitle ? 50 : 81,
+      yPct: isBannerTitle ? 34 : 26,
     }));
     const atts = ["hemp_rope_hanger", "wooden_qr_tag"];
     if (showcase.showTassels) atts.push("bottom_tassels");
@@ -932,11 +946,12 @@ export function PalmBlindStudio() {
       }
     }
 
-    // 5. Render Physical 3D Relief Charms (with 3D shadow depth) vs Flat Painted Ink Patterns
+    // 5. Render Physical 3D Relief Charms (multi-layer 2.5D extrusion + cast shadow) vs Flat Painted Ink Patterns
     for (const m of motifs) {
       const mImg = motifImgMapRef.current.get(`${m.svgUrl}::${m.color}`);
       if (!mImg) continue;
-      const isPhysicalCharm = m.svgUrl.startsWith("/assets/charms/");
+      const isPhysicalCharm =
+        m.svgUrl.startsWith("/assets/charms/") || m.color === "ORIGINAL";
       const mw = (m.scalePct / 100) * blindW;
       const mh = (mw * mImg.height) / Math.max(1, mImg.width);
       const cx = blindX + (m.xPct / 100) * blindW;
@@ -947,15 +962,30 @@ export function PalmBlindStudio() {
         ctx.rotate((m.rotationDeg * Math.PI) / 180);
       }
       if (isPhysicalCharm) {
-        ctx.globalAlpha = 0.99;
-        ctx.shadowColor = "rgba(26, 20, 16, 0.48)";
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetX = 3;
-        ctx.shadowOffsetY = 6;
+        // Cast shadow onto horizontal slats
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.shadowColor = "rgba(20, 14, 10, 0.65)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetX = 6;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(mImg, -mw / 2, -mh / 2, mw, mh);
+        ctx.restore();
+
+        // Physical 3D side-thickness backing rim (wood/foam core edge)
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.filter = "brightness(0.45) sepia(0.55)";
+        ctx.drawImage(mImg, -mw / 2 + 3.2, -mh / 2 + 4.2, mw, mh);
+        ctx.drawImage(mImg, -mw / 2 + 1.6, -mh / 2 + 2.1, mw, mh);
+        ctx.restore();
+
+        ctx.globalAlpha = 1;
+        ctx.drawImage(mImg, -mw / 2, -mh / 2, mw, mh);
       } else {
         ctx.globalAlpha = 0.88;
+        ctx.drawImage(mImg, -mw / 2, -mh / 2, mw, mh);
       }
-      ctx.drawImage(mImg, -mw / 2, -mh / 2, mw, mh);
       ctx.restore();
     }
 
@@ -2231,6 +2261,9 @@ export function PalmBlindStudio() {
                 <div className="w-full">
                   <PalmBlindR3FScene
                     textureUrl={renderedPreviewUrl}
+                    charms={motifs.filter(
+                      (m) => m.svgUrl.startsWith("/assets/charms/") || m.color === "ORIGINAL"
+                    )}
                     aspectRatio={metrics.heightCm / metrics.widthCm}
                     baseSlatHex={
                       SLAT_COLORS.find((c) => c.code === baseColor)?.hex ||
@@ -3157,8 +3190,49 @@ export function PalmBlindStudio() {
                   {decorMode === "charm" ? (
                     <div className="space-y-3">
                       <div className="rounded-md border border-palm-green/35 bg-palm-green/10 px-3 py-2 text-[11px] text-ink-wood">
-                        <strong>Phụ Kiện Charm Nổi 3D (gắn vật lý):</strong> Cắt gỗ / phù điêu riêng để gắn lên phôi mành cọ dệt trơn (chọn Kit tự gắn hoặc Đội ngũ gắn sẵn bên dưới).
+                        <strong>Phụ Kiện Charm Nổi 3D (gắn vật lý):</strong> Cắt gỗ / phù điêu riêng có độ dày nổi khối để gắn lên phôi mành cọ dệt trơn (chọn Kit tự gắn hoặc Đội ngũ gắn sẵn bên dưới).
                       </div>
+
+                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-seal-red/45 bg-paper px-3 py-2 text-[11px] font-bold text-seal-red hover:bg-seal-red/5">
+                        <Upload className="h-3.5 w-3.5" />
+                        Tải ảnh cá nhân / logo riêng thành Charm 3D nổi
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              const dataUrl = String(reader.result || "");
+                              if (!dataUrl) return;
+                              const newId = `custom-charm-${Date.now()}`;
+                              const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 28) || "Ảnh cá nhân";
+                              setMotifs((prev) => [
+                                ...prev,
+                                {
+                                  id: newId,
+                                  code: "CUSTOM_PHOTO_CHARM",
+                                  svgUrl: dataUrl,
+                                  name: `Charm ảnh: ${cleanName}`,
+                                  color: "ORIGINAL",
+                                  scalePct: 36,
+                                  rotationDeg: 0,
+                                  xPct: 50,
+                                  yPct: 48,
+                                },
+                              ]);
+                              setSelectedMotifId(newId);
+                              setSelectedLayer("motif");
+                              setToolMode("move");
+                              setViewMode("craft2d");
+                            };
+                            reader.readAsDataURL(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
 
                       <div className="flex flex-wrap gap-1.5">
                         {[

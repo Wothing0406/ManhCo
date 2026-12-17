@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <linearGradient id="goldDiamond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE875"/>
+      <stop offset="100%" stop-color="#E09E1B"/>
+    </linearGradient>
+  </defs>
+  <circle cx="110" cy="18" r="8" fill="#FAF5E6" stroke="#8C5D16" stroke-width="4"/>
+  <polygon points="110,24 196,110 110,196 24,110" fill="url(#goldDiamond)" stroke="#7A4F12" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="110,36 184,110 110,184 36,110" fill="none" stroke="#FFF6C4" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="110" y="106" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="800" fill="#5D1610">SV_STARTUP</text>
+  <text x="110" y="136" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="800" fill="#8B261D">2027</text>
+</svg>

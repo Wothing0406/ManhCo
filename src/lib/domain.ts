@@ -361,6 +361,26 @@ export const MOTIFS: MotifOption[] = [
     category: "hoavan",
     defaultColor: "ORIGINAL",
   },
+  {
+    code: "KHANH_CHU_THOI_TET",
+    name: "Charm Khánh Thoi Đỏ Xuân Tết",
+    svgUrl: "/assets/charms/charm-khanh-tet-do.svg",
+    culturalOrigin: "Decor Tết · Thẻ thoi đỏ viền vàng treo đối xứng hai bên mành",
+    addonPrice: 35000,
+    kind: "charm",
+    category: "tet",
+    defaultColor: "ORIGINAL",
+  },
+  {
+    code: "KHANH_VANG_SV_STARTUP",
+    name: "Charm Thoi Vàng Khởi Nghiệp",
+    svgUrl: "/assets/charms/charm-sv-startup-vang.svg",
+    culturalOrigin: "Decor Sự Kiện / Trường Học · Huy hiệu thoi vàng nổi 3D",
+    addonPrice: 35000,
+    kind: "charm",
+    category: "tet",
+    defaultColor: "ORIGINAL",
+  },
 
   // === 2. HỌA TIẾT VẼ MỰC & HOA VĂN TRUYỀN THỐNG (public/assets/patterns & /stencils) ===
   {

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <linearGradient id="redDiamond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E5392E"/>
+      <stop offset="100%" stop-color="#9B1B14"/>
+    </linearGradient>
+  </defs>
+  <!-- Top hanging eyelet -->
+  <circle cx="110" cy="18" r="8" fill="#FAF5E6" stroke="#D4A438" stroke-width="4"/>
+  <!-- Outer gold diamond frame + inner red lacquered diamond -->
+  <polygon points="110,24 196,110 110,196 24,110" fill="#F2C84B" stroke="#7A4F12" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="110,36 184,110 110,184 36,110" fill="url(#redDiamond)" stroke="#FCE28B" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Corner floral dots -->
+  <circle cx="110" cy="54" r="4" fill="#FCE28B"/>
+  <circle cx="110" cy="166" r="4" fill="#FCE28B"/>
+  <circle cx="54" cy="110" r="4" fill="#FCE28B"/>
+  <circle cx="166" cy="110" r="4" fill="#FCE28B"/>
+  <!-- Gold embossed "XUÂN TẾT" motif lines -->
+  <text x="110" y="106" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold" fill="#FFF3B8">XUÂN</text>
+  <text x="110" y="136" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold" fill="#FFF3B8">TẾT</text>
+  <!-- Bottom tassel -->
+  <line x1="110" y1="196" x2="110" y2="216" stroke="#B52219" stroke-width="4.5" stroke-linecap="round"/>
+</svg>
