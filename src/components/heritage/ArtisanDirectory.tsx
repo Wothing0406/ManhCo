@@ -129,7 +129,7 @@ export function ArtisanDirectory({
               onChange={(e) => setFilterNeedsStencil(e.target.checked)}
               className="accent-seal-red"
             />
-            Có vẽ Stencil / Chữ
+            Hỗ trợ chữ &amp; trang trí
           </label>
         </div>
       </div>
@@ -233,9 +233,22 @@ export function ArtisanDirectory({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Paintbrush className="h-3.5 w-3.5 text-seal-red" />
-                    {w.supportsStencil ? "Có vẽ Stencil/Chữ" : "Chuyên nan mộc"}
+                    {w.supportsStencil ? "Phôi trơn & chữ" : "Chuyên phôi nan mộc"}
                   </div>
                 </div>
+
+                {w.galleryUrls && w.galleryUrls.length > 0 && (
+                  <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    {w.galleryUrls.slice(0, 3).map((url, idx) => (
+                      <img
+                        key={idx}
+                        src={url}
+                        alt={`Hoạt động tại ${w.name} (${idx + 1})`}
+                        className="h-16 w-full rounded-lg border border-ink-wood/15 object-cover"
+                      />
+                    ))}
+                  </div>
+                )}
 
                 {w.isSkillMatched ? (
                   <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-palm-deep">

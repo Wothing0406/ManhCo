@@ -34,7 +34,7 @@ export default function ArtisansPage() {
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-paper px-4 py-2 text-xs font-medium text-palm-deep shadow-sm">
               <ShieldCheck className="h-4 w-4" />
-              Cam kết 100% số liệu đánh giá tính bằng giao dịch ACID từ đơn hàng thật.
+              Cam kết 100% số liệu đánh giá được xác thực từ đơn hàng thật đã hoàn thành.
             </div>
           </div>
         </section>

@@ -210,7 +210,7 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
                   : "border border-ink-wood/20 bg-paper text-ink-wood"
               }`}
             >
-              <ImageIcon className="h-3.5 w-3.5" /> Ảnh rập PNG 2D
+              <ImageIcon className="h-3.5 w-3.5" /> Ảnh mẫu 2D
             </button>
             <button
               type="button"
@@ -221,7 +221,7 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
                   : "border border-ink-wood/20 bg-paper text-ink-wood"
               }`}
             >
-              <Box className="h-3.5 w-3.5" /> Xem mô hình WebGL 3D xoay 360°
+              <Box className="h-3.5 w-3.5" /> Xem mô hình 3D xoay 360°
             </button>
           </div>
 
@@ -284,16 +284,16 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
           <div className="rounded-lg border border-ink-wood/15 bg-paper p-5">
             <h2 className="flex items-center gap-1.5 font-display text-base font-bold text-ink-wood">
               <Sparkles className="h-4 w-4 text-seal-red" />
-              Chưa ưng ý? Kêu AI chỉnh lại mẫu này
+              Chưa ưng ý? Nhờ gợi ý chỉnh lại mẫu này
             </h2>
             <p className="mt-1 text-xs text-ink-earth">
-              Nhập điều bạn muốn sửa (màu nan, vẽ thêm hình mới, đổi chữ...) để quay lại Studio và nhờ AI chỉnh tiếp trên chính tác phẩm này.
+              Nhập điều bạn muốn sửa (màu nan, thêm charm 3D, đổi chữ...) để quay lại Studio và chỉnh tiếp trên chính mẫu này.
             </p>
             <form onSubmit={handleReviseWithAi} className="mt-3 flex gap-2">
               <input
                 value={aiRevisePrompt}
                 onChange={(e) => setAiRevisePrompt(e.target.value)}
-                placeholder="VD: Vẽ thêm hoa sen, đổi chữ sang dọc đỏ son..."
+                placeholder="VD: Gắn thêm charm hoa sen, đổi chữ sang dọc đỏ son..."
                 className="flex-1 rounded-md border border-ink-wood/20 bg-linen/50 px-3 py-2 text-xs text-ink-wood"
               />
               <button
@@ -308,7 +308,7 @@ export function ResultShowcaseClient({ design }: { design: ResultDesignDto }) {
           <div className="rounded-lg border border-ink-wood/15 bg-paper p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink-wood">
               <Layers className="h-4 w-4 text-seal-red" />
-              Bảng chia nan đan gửi xưởng (RLE)
+              Hướng dẫn chia màu nan gửi xưởng
             </h2>
             <div className="mt-3 space-y-2 text-xs">
               {runs.map((run) => (

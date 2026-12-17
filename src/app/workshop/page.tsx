@@ -694,7 +694,7 @@ export default function WorkshopBookingPage() {
                                 rows={2}
                                 value={extraNote}
                                 onChange={(e) => setExtraNote(e.target.value)}
-                                placeholder="VD: Muốn thử chẻ nan, tự vẽ 1 tấm mành nhỏ mang về..."
+                                placeholder="VD: Muốn thử chẻ nan, tự tay gắn 1 tấm mành Decor mang về..."
                                 className="w-full rounded-xl border border-ink-wood/20 bg-linen/50 px-3 py-2 text-xs text-ink-wood"
                               />
                             </div>

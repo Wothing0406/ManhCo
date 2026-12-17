@@ -1634,16 +1634,16 @@ export function PalmBlindStudio() {
       setSelectedLayer("motif");
       setAiChatMessages((prev) => [
         ...prev,
-        { role: "user", content: `Vẽ hình mới: ${promptToUse}` },
+        { role: "user", content: `Gợi ý mẫu trang trí: ${promptToUse}` },
         {
           role: "assistant",
-          content: `Đã vẽ xong hình "${j.data.title}" và gắn lên mặt mành! Bạn có thể kéo chỉnh vị trí, phóng to/nhỏ hoặc bấm "Xếp đẹp" để cân chữ.`,
+          content: `Đã tạo mẫu trang trí "${j.data.title}" và đặt lên tấm mành! Bạn có thể kéo chỉnh vị trí, phóng to/nhỏ hoặc bấm "Xếp đẹp" để cân chữ.`,
         },
       ]);
       setGeminiPrompt("");
-      setAiNote(`AI đã vẽ hình mới "${j.data.title}" và chèn thẳng lên mành cọ.`);
+      setAiNote(`Đã tạo mẫu trang trí "${j.data.title}" và đặt lên tấm mành cọ.`);
     } catch {
-      setErrorMsg("Lỗi kết nối khi nhờ AI vẽ hình mới.");
+      setErrorMsg("Kết nối tới trợ lý thiết kế đang gián đoạn, bạn vui lòng thử lại sau ít phút.");
     } finally {
       setGeminiBusy(false);
     }
@@ -1698,7 +1698,7 @@ export function PalmBlindStudio() {
         setAiNote(j.data.summaryNote);
       }
     } catch {
-      setErrorMsg("Lỗi kết nối Trợ lý AI Studio.");
+      setErrorMsg("Chưa thể căn chỉnh bố cục lúc này, bạn vui lòng thử lại.");
     } finally {
       setRefining(false);
     }
@@ -1756,7 +1756,7 @@ export function PalmBlindStudio() {
       const id = jsonDesign.data.design.id;
       router.push(`/studio/result/${id}`);
     } catch {
-      setErrorMsg("Lỗi kết nối khi lưu thành phẩm.");
+      setErrorMsg("Chưa lưu được bản thiết kế lúc này, bạn vui lòng thử lại.");
       setSaving(false);
     }
   }
@@ -1783,10 +1783,10 @@ export function PalmBlindStudio() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="font-display text-xl font-bold text-ink-wood sm:text-3xl">
-              Xưởng Chế Tác Mành Cọ
+              Studio Mành Cọ Decor Đồng Thịnh
             </h1>
             <p className="mt-0.5 hidden text-sm text-ink-earth sm:block">
-              Chọn phôi mành cọ dệt trơn từ xưởng thật Đồng Thịnh, gắn Bộ Charm Decor Nổi 3D và ướm xem ngay.
+              Chọn phôi mành cọ dệt trơn từ xưởng thật, tự tay gắn phụ kiện Decor nổi 3D và ướm lên không gian nhà bạn (dòng Mành Cọ Vẽ trực tiếp sắp ra mắt).
             </p>
           </div>
           <div className="rounded-lg border border-ink-wood/15 bg-paper px-2.5 py-1.5 text-right tabular-nums sm:hidden">
@@ -3114,7 +3114,7 @@ export function PalmBlindStudio() {
                           : "text-ink-wood hover:bg-paper/70"
                       }`}
                     >
-                      Charm Nổi 3D ({CHARM_ITEMS.length})
+                      Mành Cọ Decor · Charm 3D ({CHARM_ITEMS.length})
                     </button>
                     <button
                       type="button"
@@ -3125,7 +3125,7 @@ export function PalmBlindStudio() {
                           : "text-ink-wood hover:bg-paper/70"
                       }`}
                     >
-                      Họa Tiết Vẽ &amp; Hoa Văn ({PAINTED_PATTERN_ITEMS.length})
+                      Mành Cọ Vẽ · Coming soon
                     </button>
                   </div>
 
@@ -3248,8 +3248,8 @@ export function PalmBlindStudio() {
                     </div>
                   ) : (
                     <>
-                      <div className="rounded-md border border-ink-wood/15 bg-linen/60 px-3 py-2 text-[11px] text-ink-earth">
-                        <strong>Họa tiết vẽ mực &amp; Tranh nền:</strong> Họa tiết nét mực/hoa văn truyền thống tô màu tự do hoặc tranh phối cảnh (phẳng trên mặt nan, tách biệt hoàn toàn với Charm gỗ nổi 3D).
+                      <div className="rounded-md border border-amber-700/30 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+                        <strong>Mành Cọ Vẽ trực tiếp lên nan (Coming soon — Sắp ra mắt):</strong> Hiện tại các xưởng Đồng Thịnh chuyên dệt phôi mành trơn và gắn phụ kiện Decor nổi 3D. Các mẫu vẽ nét mực bên dưới chỉ dùng để tham khảo bố cục khi tính năng vẽ thủ công mở lại.
                       </div>
                       {/* Scenic Full-Blind Watercolor Plates */}
                       <div className="space-y-2 rounded-lg border border-ink-wood/15 bg-linen/50 p-3">

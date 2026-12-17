@@ -30,14 +30,14 @@ const STORY_CHAPTERS = [
   {
     id: 0,
     tag: "Làng Bầng · Định Hóa · Thái Nguyên",
-    title: "Mành Cọ Vẽ Tay Đồng Thịnh",
-    body: "Chẻ từ cật cuống cọ vùng cao, phơi nắng vàng rồi vẽ thủy mặc trực tiếp lên từng thớ nan — che nắng dịu, lọc gió mát và giữ trọn hồn quê trong ngôi nhà bạn.",
+    title: "Mành Cọ Decor Đồng Thịnh",
+    body: "Chẻ từ cật cuống cọ vùng cao, phơi nắng vàng đan thành phôi mành tự nhiên rồi gắn phụ kiện trang trí nổi 3D — che nắng dịu, lọc gió mát và giữ trọn hồn quê trong ngôi nhà bạn.",
   },
   {
     id: 1,
     tag: "Cấu tạo thủ công",
     title: "Bốn Lớp Gắn Kết Tự Nhiên",
-    body: "Nan cọ chẻ mịn xếp đều giữ khe thoáng, đan chặt cùng cột chỉ cotton mộc, phủ nét vẽ thủy mặc và kẹp chắc bằng đôi thanh nẹp gỗ tự nhiên.",
+    body: "Nan cọ chẻ mịn xếp đều giữ khe thoáng, đan chặt cùng cột chỉ cotton mộc, phối phụ kiện decor nổi 3D và kẹp chắc bằng đôi thanh nẹp gỗ tự nhiên.",
   },
   {
     id: 2,
@@ -157,7 +157,7 @@ export function Storyboard3DHero({
             {/* Clean Sample Selector */}
             <div className="space-y-3 border-t border-ink-wood/12 pt-5">
               <div className="text-xs font-semibold text-ink-earth">
-                Chọn mẫu tranh mành để xem trước:
+                Chọn mẫu mành cọ Decor để xem trước (mành vẽ trực tiếp đang phát triển — sắp ra mắt):
               </div>
               <div className="flex flex-wrap gap-2">
                 {HERO_SHOWCASE_PRESETS.map((item, idx) => {

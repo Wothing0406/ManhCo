@@ -33,8 +33,8 @@ const CRAFT_PILLARS = [
   },
   {
     no: "03",
-    title: "Vẽ thủy mặc & khắc dấu QR",
-    desc: "Thấm màu trực tiếp lên nan gỗ, gắn thẻ truy xuất từng nghệ nhân.",
+    title: "Gắn Decor 3D & thẻ gỗ QR",
+    desc: "Phối phụ kiện nổi 3D theo mùa hoặc tự tay lắp ghép tại nhà, kèm thẻ gỗ lưu dấu nghệ nhân.",
   },
 ];
 
@@ -135,7 +135,7 @@ export function HomeClient() {
               </h3>
               <p className="mt-1 text-sm text-ink-earth">
                 Giá hiển thị là giá mẫu tham khảo; cô chú nghệ nhân sẽ xác nhận
-                lại sau khi xem bản vẽ.
+                lại sau khi xem mẫu phôi và kích thước thực tế.
               </p>
             </div>
             <TransitionLink
@@ -196,7 +196,61 @@ export function HomeClient() {
         </div>
       </motion.section>
 
-      {/* PHẦN 4: Hồ sơ Hộ xưởng Nghệ nhân Đồng Thịnh */}
+      {/* PHẦN 4: Hình ảnh thực tế gắn Mành Cọ Decor tại Định Hóa */}
+      <section className="border-b border-ink-wood/12 bg-paper py-14 sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-seal-red">
+                Hoạt động thực tế tại Định Hóa · Thái Nguyên
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold text-ink-wood sm:text-3xl">
+                Từ phôi nan mộc đến Mành Cọ Decor hoàn thiện
+              </h2>
+            </div>
+            <p className="max-w-md text-xs leading-relaxed text-ink-earth sm:text-sm">
+              Các bạn học sinh và người dân địa phương tự tay gắn phụ kiện Decor nổi 3D lên phôi mành cọ trơn và trưng bày tại điểm giới thiệu sản phẩm OCOP.
+            </p>
+          </div>
+
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                src: "/images/community/decor-tet-trung-hoi-1.jpg",
+                caption: "Thành phẩm Mành Cọ Decor Tết trưng bày cùng học sinh Định Hóa",
+              },
+              {
+                src: "/images/community/gan-decor-thu-cong-1.jpg",
+                caption: "Trải nghiệm tự tay gắn phụ kiện trang trí lên phôi mành cọ",
+              },
+              {
+                src: "/images/community/gan-decor-thu-cong-2.jpg",
+                caption: "Sắp xếp từng chi tiết decor nổi 3D theo bố cục thiết kế",
+              },
+              {
+                src: "/images/community/trung-bay-ocop-trung-hoi.jpg",
+                caption: "Giới thiệu mành cọ thủ công tại Điểm bán sản phẩm OCOP địa phương",
+              },
+            ].map((photo) => (
+              <figure
+                key={photo.src}
+                className="overflow-hidden rounded-xl border border-ink-wood/15 bg-linen/50 shadow-sm"
+              >
+                <img
+                  src={photo.src}
+                  alt={photo.caption}
+                  className="h-52 w-full object-cover"
+                />
+                <figcaption className="p-3 text-xs leading-relaxed text-ink-wood">
+                  {photo.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PHẦN 5: Hồ sơ Hộ xưởng Nghệ nhân Đồng Thịnh */}
       <ArtisanDirectory compact onSelectVisitWorkshop={openVisitFor} />
 
       <VisitRequestModal
