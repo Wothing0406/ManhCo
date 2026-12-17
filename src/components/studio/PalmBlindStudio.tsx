@@ -708,17 +708,18 @@ export function PalmBlindStudio() {
       Array.from(uniquePairs.entries()).map(async ([k, pair]) => {
         try {
           let imgSrc = pair.svgUrl;
-          if (!pair.svgUrl.startsWith("data:image/")) {
+          const isSvgAsset = pair.svgUrl
+            .toLowerCase()
+            .split("?")[0]
+            .endsWith(".svg");
+          if (isSvgAsset && pair.color !== "ORIGINAL") {
             const r = await fetch(pair.svgUrl);
             const svgText = await r.text();
             if (cancelled) return;
-            const tinted =
-              pair.color === "ORIGINAL"
-                ? svgText
-                : svgText.replace(
-                    /(#2D1F16|#000000|#000\b|currentColor)/gi,
-                    pair.color
-                  );
+            const tinted = svgText.replace(
+              /(#2D1F16|#000000|#000\b|currentColor)/gi,
+              pair.color
+            );
             const encoded =
               typeof window !== "undefined"
                 ? window.btoa(unescape(encodeURIComponent(tinted)))
@@ -727,6 +728,7 @@ export function PalmBlindStudio() {
           }
           await new Promise<void>((resolve) => {
             const img = new Image();
+            img.crossOrigin = "anonymous";
             img.onload = () => {
               if (!cancelled) {
                 motifImgMapRef.current.set(k, img);
