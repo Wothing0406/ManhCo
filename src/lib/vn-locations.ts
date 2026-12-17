@@ -33,6 +33,14 @@ export const VN_PROVINCES: VnProvince[] = [
         ],
       },
       {
+        name: "Xã Trung Hội (Tỉnh Thái Nguyên)",
+        wards: [
+          "Quán Vuông — Trung tâm Dịch vụ tổng hợp xã Trung Hội (Điểm OCOP)",
+          "Trường THCS Trung Hội",
+          "Trung tâm Xã Trung Hội",
+        ],
+      },
+      {
         name: "Xã Phú Đình (ATK Định Hóa)",
         wards: ["Xóm Tỉn Keo", "Xóm Khuôn Tát", "Trung tâm Xã Phú Đình"],
       },

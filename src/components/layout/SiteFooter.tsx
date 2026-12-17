@@ -34,10 +34,16 @@ export function SiteFooter() {
         </div>
 
         <div className="space-y-2 text-sm">
-          <div className="font-semibold text-palm-gold">Xưởng gốc địa phương</div>
+          <div className="font-semibold text-palm-gold">Xưởng &amp; Điểm bán</div>
           <p className="flex items-start gap-2 text-paper/80">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-palm-gold" />
-            <span>Xã Đồng Thịnh, huyện Định Hóa, tỉnh Thái Nguyên</span>
+            <span>
+              Làng Bầng, xã Đồng Thịnh / Định Hóa, tỉnh Thái Nguyên · Bán hàng tại{" "}
+              <strong className="font-semibold text-paper">
+                Trung tâm Dịch vụ tổng hợp xã Trung Hội
+              </strong>{" "}
+              (Điểm OCOP Quán Vuông, xã Trung Hội, tỉnh Thái Nguyên)
+            </span>
           </p>
           <div className="flex flex-wrap gap-4 pt-2 text-xs text-palm-gold">
             <Link href="/studio" className="hover:underline">

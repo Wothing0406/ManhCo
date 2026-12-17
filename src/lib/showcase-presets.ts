@@ -42,7 +42,7 @@ export const HERO_SHOWCASE_PRESETS: FinishedShowcasePreset[] = [
     name: "Mành Decor Tết — Xuân Sáng Tạo",
     subtitle: "Phôi mành cọ trơn thật Đồng Thịnh + Bộ Charm Decor nổi 3D",
     summary:
-      "Mẫu Mành Cọ Decor Tết thực tế của học sinh THCS Trung Hội (Định Hóa): giữ nguyên phôi nan cọ xanh vàng đan chỉ trắng từ xưởng, gắn bộ Charm gỗ nổi 3D cành đào, đèn lồng, khánh đỏ và bánh chưng ngày Xuân.",
+      "Mẫu Mành Cọ Decor Tết thực tế của học sinh trường THCS Trung Hội (xã Trung Hội, tỉnh Thái Nguyên): giữ nguyên phôi nan cọ xanh vàng đan chỉ trắng từ xưởng, gắn bộ Charm gỗ nổi 3D cành đào, đèn lồng, khánh đỏ và bánh chưng ngày Xuân.",
     craftOrigin: "Phôi dệt Đồng Thịnh · Bộ Charm Decor Tết 3D",
     sizeCode: "BLIND_80_120",
     widthCm: 80,
@@ -78,7 +78,7 @@ export const HERO_SHOWCASE_PRESETS: FinishedShowcasePreset[] = [
     name: "Mành Decor Ý Tưởng Trẻ",
     subtitle: "Hàng rào Hoa Hướng Dương, Liễn Cuốn Thư & Học sinh Khởi Nghiệp",
     summary:
-      "Thiết kế đồng bộ từ mẫu thực tế THCS Trung Hội (Định Hóa): phôi cọ non phối nan vàng, cặp Liễn Cuốn Thư hai bên, cụm Học sinh Sáng Tạo và tiểu cảnh Hàng rào Hoa Hướng Dương nổi 3D.",
+      "Thiết kế đồng bộ từ mẫu thực tế học sinh trường THCS Trung Hội (xã Trung Hội, tỉnh Thái Nguyên): phôi cọ non phối nan vàng, cặp Liễn Cuốn Thư hai bên, cụm Học sinh Sáng Tạo và tiểu cảnh Hàng rào Hoa Hướng Dương nổi 3D.",
     craftOrigin: "Phôi dệt Đồng Thịnh · Bộ Charm Khởi Nghiệp 3D",
     sizeCode: "BLIND_80_120",
     widthCm: 80,

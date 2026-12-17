@@ -196,20 +196,20 @@ export function HomeClient() {
         </div>
       </motion.section>
 
-      {/* PHẦN 4: Hình ảnh thực tế gắn Mành Cọ Decor tại Định Hóa */}
+      {/* PHẦN 4: Hình ảnh thực tế gắn Mành Cọ Decor tại xã Trung Hội, Thái Nguyên */}
       <section className="border-b border-ink-wood/12 bg-paper py-14 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-seal-red">
-                Hoạt động thực tế tại Định Hóa · Thái Nguyên
+                Xã Trung Hội · Tỉnh Thái Nguyên
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold text-ink-wood sm:text-3xl">
                 Từ phôi nan mộc đến Mành Cọ Decor hoàn thiện
               </h2>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-ink-earth sm:text-sm">
-              Các bạn học sinh và người dân địa phương tự tay gắn phụ kiện Decor nổi 3D lên phôi mành cọ trơn và trưng bày tại điểm giới thiệu sản phẩm OCOP.
+              Các bạn học sinh trường THCS Trung Hội và người dân địa phương tự tay gắn phụ kiện Decor nổi 3D lên phôi mành cọ trơn, trưng bày và bán hàng tại Trung tâm Dịch vụ tổng hợp xã Trung Hội.
             </p>
           </div>
 
@@ -217,11 +217,11 @@ export function HomeClient() {
             {[
               {
                 src: "/images/community/khoi-nghiep-tuong-lai-trung-hoi.jpg",
-                caption: "Đan xen hoài cổ & cái mới: Học sinh Định Hóa trong trang phục Tày cùng Mành Cọ Decor Khởi Nghiệp",
+                caption: "Học sinh trường THCS Trung Hội trong trang phục Tày cùng Mành Cọ Decor Ý Tưởng Trẻ",
               },
               {
                 src: "/images/community/decor-tet-trung-hoi-1.jpg",
-                caption: "Thành phẩm Mành Cọ Decor Tết trưng bày cùng học sinh Định Hóa",
+                caption: "Thành phẩm Mành Cọ Decor Tết trưng bày cùng học sinh trường THCS Trung Hội",
               },
               {
                 src: "/images/community/gan-decor-thu-cong-1.jpg",
@@ -229,7 +229,7 @@ export function HomeClient() {
               },
               {
                 src: "/images/community/trung-bay-ocop-trung-hoi.jpg",
-                caption: "Giới thiệu mành cọ thủ công tại Điểm bán sản phẩm OCOP địa phương",
+                caption: "Bán hàng & giới thiệu sản phẩm tại Trung tâm Dịch vụ tổng hợp xã Trung Hội (Điểm OCOP Quán Vuông, xã Trung Hội, tỉnh Thái Nguyên)",
               },
             ].map((photo) => (
               <figure
