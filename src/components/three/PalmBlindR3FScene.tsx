@@ -189,13 +189,14 @@ export function Charm3DReliefMesh({
       const h = img.naturalHeight || 240;
       setAspect(h / Math.max(1, w));
       const canvas = document.createElement("canvas");
-      canvas.width = 256;
-      canvas.height = Math.max(64, Math.round(256 * (h / Math.max(1, w))));
+      canvas.width = 512;
+      canvas.height = Math.max(96, Math.round(512 * (h / Math.max(1, w))));
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const cTex = new THREE.CanvasTexture(canvas);
       cTex.colorSpace = THREE.SRGBColorSpace;
+      cTex.anisotropy = 4;
       cTex.needsUpdate = true;
       setTex(cTex);
     };
@@ -219,36 +220,46 @@ export function Charm3DReliefMesh({
   const py = blindHeight / 2 - (charm.yPct / 100) * blindHeight;
   const pz = 0.036 + explodeOffset;
   const rotZ = -((charm.rotationDeg || 0) * Math.PI) / 180;
-  const slabDepth = 0.024;
 
   return (
     <group position={[px, py, pz]} rotation={[0, 0, rotZ]}>
-      {/* Soft cast shadow onto slats behind */}
-      <mesh position={[0.014, -0.016, -0.024]}>
-        <planeGeometry args={[w3d * 0.94, h3d * 0.94]} />
-        <meshBasicMaterial color="#1A1410" transparent opacity={0.28} depthWrite={false} />
+      {/* Soft cast shadow onto the horizontal palm slats behind */}
+      <mesh position={[0.014, -0.018, -0.025]}>
+        <planeGeometry args={[w3d, h3d]} />
+        <meshBasicMaterial
+          map={tex}
+          color="#160F0B"
+          transparent
+          alphaTest={0.1}
+          opacity={0.34}
+          depthWrite={false}
+        />
       </mesh>
-      {/* Physical 3D extruded wood/relief backing core */}
-      <mesh position={[0, 0, -slabDepth / 2]} castShadow receiveShadow>
-        <boxGeometry args={[w3d * 0.86, h3d * 0.86, slabDepth]} />
-        <meshStandardMaterial color="#C8A26A" roughness={0.68} metalness={0.05} />
-      </mesh>
-      {/* Crisp front face of the 3D charm */}
+      {/* Silhouette-matched 3D Foamex/wood extruded edge stack (follows exact cutout contour, no rectangular box poke-out) */}
+      {[-0.018, -0.014, -0.010, -0.006, -0.003].map((zOff, i) => (
+        <mesh key={zOff} position={[0, 0, zOff]} castShadow={i === 0}>
+          <planeGeometry args={[w3d, h3d]} />
+          <meshStandardMaterial
+            map={tex}
+            color="#E8DEC8"
+            transparent
+            alphaTest={0.12}
+            roughness={0.62}
+            metalness={0.04}
+          />
+        </mesh>
+      ))}
+      {/* Crisp high-DPI front printed face of the 3D charm */}
       <mesh position={[0, 0, 0.002]} castShadow>
         <planeGeometry args={[w3d, h3d]} />
         <meshStandardMaterial
           map={tex}
           transparent
           alphaTest={0.08}
-          roughness={0.42}
-          metalness={0.04}
+          roughness={0.32}
+          metalness={0.05}
           side={THREE.DoubleSide}
         />
-      </mesh>
-      {/* Brass mounting pin at top */}
-      <mesh position={[0, h3d * 0.42, 0.005]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.012, 0.012, 0.016, 12]} />
-        <meshStandardMaterial color="#D6A93E" roughness={0.35} metalness={0.65} />
       </mesh>
     </group>
   );

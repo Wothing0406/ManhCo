@@ -1027,31 +1027,45 @@ export function PalmBlindStudio() {
       if (textLayer.rotationDeg) {
         ctx.rotate((textLayer.rotationDeg * Math.PI) / 180);
       }
-      ctx.font = `700 ${textLayer.fontSize}px ${fontMeta.cssFamily}`;
+      ctx.font = `${textLayer.fontId === "bevietnam" ? "800" : "700"} ${textLayer.fontSize}px ${fontMeta.cssFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      const draw3DWord = (word: string, yPos: number) => {
+        if (textLayer.outline) {
+          ctx.save();
+          ctx.shadowColor = "rgba(20, 14, 10, 0.45)";
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetX = 2.5;
+          ctx.shadowOffsetY = 4;
+          ctx.lineWidth = Math.max(4.5, textLayer.fontSize * 0.14);
+          ctx.strokeStyle = "rgba(252, 249, 240, 0.94)";
+          ctx.strokeText(word, 0, yPos);
+          ctx.restore();
+        }
+        ctx.fillStyle = textLayer.color;
+        ctx.fillText(word, 0, yPos);
+      };
 
       if (textLayer.orientation === "vertical") {
         const words = textLayer.text.trim().split(/\s+/).filter(Boolean);
         const step = textLayer.fontSize * 1.12;
         const startY = -((words.length - 1) * step) / 2;
         words.forEach((word, idx) => {
-          if (textLayer.outline) {
-            ctx.lineWidth = Math.max(3, textLayer.fontSize * 0.09);
-            ctx.strokeStyle = "rgba(246, 241, 227, 0.88)";
-            ctx.strokeText(word, 0, startY + idx * step);
-          }
-          ctx.fillStyle = textLayer.color;
-          ctx.fillText(word, 0, startY + idx * step);
+          draw3DWord(word, startY + idx * step);
         });
       } else {
-        if (textLayer.outline) {
-          ctx.lineWidth = Math.max(3.5, textLayer.fontSize * 0.095);
-          ctx.strokeStyle = "rgba(246, 241, 227, 0.88)";
-          ctx.strokeText(textLayer.text, 0, 0);
-        }
-        ctx.fillStyle = textLayer.color;
-        ctx.fillText(textLayer.text, 0, 0);
+        const lines = textLayer.text
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        const step = textLayer.fontSize * 1.24;
+        const startY = -((lines.length - 1) * step) / 2;
+        lines.forEach((line, idx) => {
+          draw3DWord(line, startY + idx * step);
+        });
       }
       ctx.restore();
 
@@ -1290,6 +1304,18 @@ export function PalmBlindStudio() {
       if (woven) setRenderedPreviewUrl(woven);
     }
   }, [drawCanvas, strokeTick, assetVersion, viewMode, captureWovenTextureUrl]);
+
+  // Re-draw Canvas once web fonts (Charm, Newsreader, Playfair, Be Vietnam Pro) finish loading
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.fonts) return;
+    let active = true;
+    void document.fonts.ready.then(() => {
+      if (active) setAssetVersion((v) => v + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function getNormalizedCoords(e: React.PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();

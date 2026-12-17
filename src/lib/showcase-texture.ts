@@ -31,14 +31,26 @@ export async function renderShowcaseBlindTexture(
   const w = canvas.width;
   const h = canvas.height;
 
+  const fontMeta =
+    FONT_STYLES.find((f) => f.id === preset.fontId) || FONT_STYLES[0];
   const scenicMeta = SCENIC_ARTWORKS.find(
     (s) => s.code === preset.scenicArtworkCode
   );
+  const fontsReady =
+    typeof document !== "undefined" && document.fonts
+      ? Promise.allSettled([
+          document.fonts.ready,
+          document.fonts.load(`700 48px ${fontMeta.cssFamily}`),
+          document.fonts.load(`800 48px ${fontMeta.cssFamily}`),
+        ])
+      : Promise.resolve();
+
   const [slatImg, scenicImg, ...charmImgs] = await Promise.all([
     loadImage("/textures/palm-slats-pure.jpg"),
     scenicMeta ? loadImage(scenicMeta.imageUrl) : Promise.resolve(null),
     ...(preset.decorCharms || []).map((c) => loadImage(c.svgUrl)),
-  ]);
+    fontsReady,
+  ]).then((res) => res.slice(0, 2 + (preset.decorCharms || []).length) as [HTMLImageElement | null, HTMLImageElement | null, ...(HTMLImageElement | null)[]]);
 
   // 1. Base palm slats grain
   if (slatImg) {
@@ -163,40 +175,69 @@ export async function renderShowcaseBlindTexture(
     ctx.restore();
   });
 
-  // 6. Vietnamese Calligraphy & Crimson Seal Stamp
-  const fontMeta =
-    FONT_STYLES.find((f) => f.id === preset.fontId) || FONT_STYLES[0];
+  // 6. Vietnamese Calligraphy & 3D Cut Lettering + Crimson Seal Stamp
   const isBanner = preset.id === "xuan_sang_tao_trung_hoi";
-  const fontSize = Math.round(w * (isBanner ? 0.088 : 0.082));
-  const words = preset.text.trim().split(/\s+/).filter(Boolean);
+  const fontSize = Math.round(w * (isBanner ? 0.082 : 0.084));
+  const rawLines = preset.text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
 
   ctx.save();
-  ctx.font = `700 ${fontSize}px ${fontMeta.cssFamily}`;
+  ctx.font = `${isBanner ? "800" : "700"} ${fontSize}px ${fontMeta.cssFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
 
   if (isBanner) {
     const tx = w * 0.5;
-    const ty = h * 0.34;
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = "rgba(255, 245, 210, 0.95)";
-    ctx.strokeText(preset.text, tx, ty);
-    ctx.fillStyle = preset.inkColor;
-    ctx.fillText(preset.text, tx, ty);
+    const lineStep = fontSize * 1.32;
+    const startY = h * 0.25 - ((rawLines.length - 1) * lineStep) / 2;
+    rawLines.forEach((line, idx) => {
+      const cy = startY + idx * lineStep;
+      // Outer soft shadow + white Foamex die-cut backing border
+      ctx.save();
+      ctx.shadowColor = "rgba(22, 14, 10, 0.55)";
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 5;
+      ctx.lineWidth = Math.max(8, fontSize * 0.24);
+      ctx.strokeStyle = "#FFFDF6";
+      ctx.strokeText(line, tx, cy);
+      ctx.restore();
+
+      // Rich crimson outline matching Vietnamese school craft boards
+      ctx.lineWidth = Math.max(4, fontSize * 0.11);
+      ctx.strokeStyle = preset.inkColor || "#D61A16";
+      ctx.strokeText(line, tx, cy);
+
+      // Luminous golden fill
+      ctx.fillStyle = "#FFD629";
+      ctx.fillText(line, tx, cy);
+    });
   } else {
+    const words = preset.text.trim().split(/\s+/).filter(Boolean);
     const tx = w * 0.81;
-    const step = fontSize * 1.15;
+    const step = fontSize * 1.16;
     const startY = h * 0.14;
     words.forEach((word, idx) => {
       const cy = startY + idx * step;
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "rgba(245, 241, 232, 0.82)";
+      ctx.save();
+      ctx.shadowColor = "rgba(22, 14, 10, 0.48)";
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 4;
+      ctx.lineWidth = Math.max(5, fontSize * 0.14);
+      ctx.strokeStyle = "rgba(250, 246, 236, 0.94)";
       ctx.strokeText(word, tx, cy);
+      ctx.restore();
+
       ctx.fillStyle = preset.inkColor;
       ctx.fillText(word, tx, cy);
     });
 
-    const sealY = startY + words.length * step + 8;
+    const sealY = startY + words.length * step + 10;
     ctx.fillStyle = "#9B3528";
     ctx.fillRect(tx - 16, sealY, 32, 32);
     ctx.strokeStyle = "#F5F1E8";
